@@ -80,9 +80,10 @@ class OrderConcurrencyIT {
               results.get(0).get(10, TimeUnit.SECONDS), results.get(1).get(10, TimeUnit.SECONDS));
       assertThat(statuses).containsExactlyInAnyOrder(201, 409);
     } finally {
-      pool.shutdown();
-      assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+      // Never assert here: a failure in the finally would hide the original one (review PR #11 N2).
+      pool.shutdownNow();
     }
+    assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
     assertThat(stock(jdbc, "AU-08-WH")).isZero();
     assertThat(orderCount(jdbc)).isEqualTo(before + 1);
   }
