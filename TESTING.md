@@ -75,6 +75,21 @@ desactivan reglas globalmente sin documentarlo aquí.
   PR está cerrada en `specs/NNN-*/review.md`, (b) `gh pr checks` está en verde y (c) el dueño lo
   confirma explícitamente (review del PR #9, R04/R05/R07).
 
+## Acciones de CI fijadas por SHA
+
+- Cada `uses:` de `.github/workflows/*.yml` se fija por el SHA completo del commit, con el tag como
+  comentario: `uses: actions/checkout@<sha40> # v7.0.1` (issue #10, C10). Un tag se puede mover; un SHA
+  no. Comprobación: `grep -nE 'uses: [^ ]+@v[0-9]' .github/workflows/*.yml` no devuelve nada.
+- Las actualizaciones las propone **Dependabot** (`.github/dependabot.yml`): cada semana abre un PR para
+  `github-actions` (cambia el SHA y el comentario a la vez) y otro para `maven`; las subidas *minor* y
+  *patch* van agrupadas en un solo PR por ecosistema y las *major* en PRs separados. Se revisan y
+  fusionan como cualquier otro PR (CI y Quality Gate en verde).
+- Para fijar a mano una acción nueva, resuelve el SHA del último *patch* del major:
+  `gh api repos/<owner>/<repo>/git/ref/tags/<tag> --jq '.object'`; si `type` es `tag` (tag anotado),
+  sigue con `gh api repos/<owner>/<repo>/git/tags/<sha> --jq '.object'` hasta llegar a un `commit`.
+- Los PRs de Dependabot no reciben los secretos de Actions sino los de Dependabot: sin un `SONAR_TOKEN`
+  en *Settings → Secrets → Dependabot*, su *Quality analysis* falla (403) y el merge queda bloqueado.
+
 ## Operación de `SONAR_TOKEN`
 
 - Token actual: **token personal** de `JesusJs` (*My Account → Security → Personal Tokens*), creado el
