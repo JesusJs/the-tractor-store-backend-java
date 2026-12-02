@@ -1,6 +1,6 @@
 # Contexto de sesión — handoff del backend
 
-Estado a 2026-11-27: **PR #5 fusionado** en `main` el 2026-11-26 (`adf1e00`, aprobado por Oscar) y continuación de la 004 cerrada en el PR #11. Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
+Estado a 2026-12-02: **PR #5 fusionado** en `main` el 2026-11-26 (`adf1e00`, aprobado por Oscar) y continuación de la 004 cerrada en el PR #11. Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
 Este documento resume y enlaza; la fuente de verdad sigue siendo la tabla "Fuente de verdad" de `CLAUDE.md`
 (constitución, `docs/api-contract.md`, `docs/backlog.md`, `docs/adr/`, `specs/NNN-*/`).
 
@@ -55,12 +55,12 @@ Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mento
    - Ante un 409 (`OUT_OF_STOCK`) el usuario ve un error genérico: `http-error.interceptor.ts` convierte cualquier
      error HTTP en `Server error code …` y descarta el código del contrato.
    - Sonar con cobertura en el front: el repo del front no tiene configuración de Sonar.
-6. **009 y fila 010 `entrega-final`** (009 por replanificar con el mentor; 010: C10 el 2026-12-03 y el resto el 2026-12-10,
-   sujetas a confirmación; recortables salvo C10): CD con smoke test, logs JSON en
-   prod, README/DEPLOYMENT.md, `actions/*` por SHA + Dependabot, `SONAR_TOKEN` a *Scoped Organization Token*, Σ
+6. **009 y fila 010 `entrega-final`** (009 por replanificar con el mentor; 010: C10 hecho en el PR #14 y el resto el
+   2026-12-10, sujeto a confirmación; recortable): CD con smoke test, logs JSON en
+   prod, README/DEPLOYMENT.md, `SONAR_TOKEN` a *Scoped Organization Token*, Σ
    cantidad por SKU y prefijo `__Host-`.
 
-Orden de recorte si falta tiempo (backlog): 009 (dejar un E2E), 010 (CD manual; C10 no se recorta).
+Orden de recorte si falta tiempo (backlog): 009 (dejar un E2E), 010 (CD manual).
 
 ## 5. Arrancar en local
 

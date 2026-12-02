@@ -7,8 +7,7 @@ secciones siguen las prioridades: §2–§3 = P1, §4–§5 = P2, §6–§7 = P3
 ## Prerrequisitos
 
 - Java 21, Docker en marcha, `jq` y `curl`.
-- Rama `004-eventos-pedidos` (P1 y P2 ya están en `main` desde el PR #5, fusionado el 2026-11-26; P3 y las guardas
-  de la fase 5 solo están en esta rama hasta que se fusione su PR).
+- Rama `main`.
 - Para §5, el repo del front con dependencias instaladas: primero se arrancan los remotes y
   después el shell con `--skipRemotes` (Nx).
 
