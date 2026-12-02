@@ -83,7 +83,7 @@ class InventoryControllerTest {
 
   @Test
   void skuWithMarkupIsValidationErrorThatDoesNotEchoIt() throws Exception {
-    mvc.perform(get(BASE + "/%3Cb%3Ex"))
+    mvc.perform(get(BASE + "/{sku}", "<b>x"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
         .andExpect(jsonPath("$.details.sku").value("must only contain letters, digits and hyphens"))

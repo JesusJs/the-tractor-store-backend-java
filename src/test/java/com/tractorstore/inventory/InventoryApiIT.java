@@ -109,18 +109,21 @@ class InventoryApiIT {
   }
 
   @Test
-  void skuWithCharactersOutsideTheCatalogFormatIsValidationError() {
-    client
-        .get()
-        .uri(BASE + "/%3Cb%3Ex")
-        .exchange()
-        .expectStatus()
-        .isBadRequest()
-        .expectBody()
-        .jsonPath("$.code")
-        .isEqualTo("VALIDATION_ERROR")
-        .jsonPath("$.details.sku")
-        .exists();
+  void skuWithCharactersOutsideTheCatalogFormatIsValidationErrorThatDoesNotEchoIt() {
+    String body =
+        client
+            .get()
+            .uri(BASE + "/{sku}", "<b>x")
+            .exchange()
+            .expectStatus()
+            .isBadRequest()
+            .expectBody(String.class)
+            .returnResult()
+            .getResponseBody();
+
+    assertThat(JsonPath.<String>read(body, "$.code")).isEqualTo("VALIDATION_ERROR");
+    assertThat(JsonPath.<String>read(body, "$.details.sku")).isNotBlank();
+    assertThat(body).doesNotContain("<b>");
   }
 
   @Test
