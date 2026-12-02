@@ -46,7 +46,7 @@ marcha (perfil dev, `localhost:5271`).
 
 **Fases 5, 6 y 7 de `tasks.md`** (guardas ArchUnit FR-028..FR-030, P3 `OrderPlaced` + outbox +
 `notifications`, y pulido): se difirieron en esta review; **ya no están diferidas**: se retomaron
-el 2026-11-26 en la rama `004-eventos-pedidos`, apilada sobre esta (anotado en `tasks.md` y en
+el 2026-11-26 en la rama `004-eventos-pedidos` (PR #11; anotado en `tasks.md` y en
 `docs/backlog.md`). La rama `004-inventario-pedidos` cierra P1 y P2.
 
 ## Review del PR #5 (Oscar) — decisiones del 2026-11-26
@@ -107,18 +107,18 @@ se corrigieron referencias de línea que no correspondían al archivo y se fusio
 
 | # | Decisión | Qué se hace | Commit |
 |---|---|---|---|
-| C1 | Corregir | `OrderPlacedRetryIT`: tras el reintento, `notifier.calls() == 2` y la línea "Confirmation email sent…" aparece **exactamente una vez**. | `b6f62de` |
-| C2 | Corregir | IT de rollback **después** de publicar: `place()` dentro de una transacción marcada `setRollbackOnly()` → sin fila en `event_publication`, sin pedido y sin log. | `6c8cce8` |
-| C3 | Corregir | Fixtures negativas para `@ElementCollection` sin `@CollectionTable`, `@Transactional` de clase, `jakarta.transaction.Transactional` y una **clase** `*Gateway`; `quickstart.md:24` corregido. | `35434f6` |
-| C4 | Corregir | `application` tampoco puede depender de `jakarta.persistence`, `org.hibernate` ni Jackson (comprobado antes que hoy no lo hace), con fixture negativa. | `35434f6` |
-| C5 | Corregir | `sessionId` sale de `OrderPlaced` (minimización); spec, data-model, `contracts/module-apis.md` y tests actualizados. | `caac039` |
-| C6 | Diferido | Purga de publicaciones completadas (`spring.modulith.events.completion-mode` o `deletePublicationsOlderThan`) anotada en la fila 010 del backlog el 2026-11-26. | commit `docs(004): record the continuation review decisions…` |
-| C7 | Aceptado | Limitación de `getFields()` (sin heredados ni `@Embeddable`) documentada en el javadoc de `ArchitectureRules`. | `35434f6` |
-| C8 | Corregir | `OrderPlacedRetryIT` filtra también por `listener_id`. | `b6f62de` |
-| C9 | Aceptado | Entrega *at-least-once* sin idempotencia documentada en `OrderPlacedListener`. | commit `docs(004): record the continuation review decisions…` |
-| C10 | Corregir | `OrderTestData.restoreSeed` limpia `event_publication`. | `b6f62de` |
-| C11 | Corregir | Javadoc de `ArchitectureRules`: `cart.api` y `notifications.api` son los que siguen vacíos. | `35434f6` |
-| C12 | Corregir | A11 con los commits y la fecha reales. | commit `docs(004): record the continuation review decisions…` |
+| C1 | Corregir | `OrderPlacedRetryIT`: tras el reintento, `notifier.calls() == 2` y la línea "Confirmation email sent…" aparece **exactamente una vez**. | `795f244` |
+| C2 | Corregir | IT de rollback **después** de publicar: `place()` dentro de una transacción marcada `setRollbackOnly()` → sin fila en `event_publication`, sin pedido y sin log. | `1035a06` |
+| C3 | Corregir | Fixtures negativas para `@ElementCollection` sin `@CollectionTable`, `@Transactional` de clase, `jakarta.transaction.Transactional` y una **clase** `*Gateway`; `quickstart.md:24` corregido. | `652a512` |
+| C4 | Corregir | `application` tampoco puede depender de `jakarta.persistence`, `org.hibernate` ni Jackson (comprobado antes que hoy no lo hace), con fixture negativa. | `652a512` |
+| C5 | Corregir | `sessionId` sale de `OrderPlaced` (minimización); spec, data-model, `contracts/module-apis.md` y tests actualizados. | `16c6d6d` |
+| C6 | Diferido | Purga de publicaciones completadas (`spring.modulith.events.completion-mode` o `deletePublicationsOlderThan`) anotada en la fila 010 del backlog el 2026-11-26. | `957b623` |
+| C7 | Aceptado | Limitación de `getFields()` (sin heredados ni `@Embeddable`) documentada en el javadoc de `ArchitectureRules`. | `652a512` |
+| C8 | Corregir | `OrderPlacedRetryIT` filtra también por `listener_id`. | `795f244` |
+| C9 | Aceptado | Entrega *at-least-once* sin idempotencia documentada en `OrderPlacedListener`. | `957b623` |
+| C10 | Corregir | `OrderTestData.restoreSeed` limpia `event_publication`. | `795f244` |
+| C11 | Corregir | Javadoc de `ArchitectureRules`: `cart.api` y `notifications.api` son los que siguen vacíos. | `652a512` |
+| C12 | Corregir | A11 con los commits y la fecha reales; tras la review del PR #9 (J1), A11 cita el PR #11 en lugar de hashes. | `957b623` |
 
 ## Descartados o solo informativos (continuación)
 
