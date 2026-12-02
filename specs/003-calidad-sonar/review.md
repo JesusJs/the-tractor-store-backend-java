@@ -31,7 +31,7 @@ No hay hallazgos BLOQUEANTES ni ALTOS. Cada hallazgo se contrastó con el códig
 
 ## Pendiente después del merge (declarado en tasks.md, no es un defecto)
 
-> Cerrado el 2026-11-27 (PR de cierre de 003): T021, T025 y T032 marcadas en `tasks.md`, `Status` de spec.md en *Implemented* y ruleset activo `27647920` igual al JSON (ver abajo). SC-001 se mide en los PRs posteriores.
+> Cerrado: T021, T025 y T032 marcadas en `tasks.md` y `Status` de spec.md en *Implemented* el 2026-11-25 (`9906c84`, dentro del PR #5, en `main` desde `adf1e00`); ruleset activo `27647920` igual al JSON, comprobado en el PR #9 (ver abajo). SC-001 se mide en los PRs posteriores.
 
 - T021 / SC-003: cobertura en SonarCloud con el análisis de `main`. En local ya se ve `CategoryRepositoryAdapter` con 9/9 líneas.
 - T025 / US4-1: análisis de `main` y paso *skipped* en un push a otra rama.
@@ -111,8 +111,10 @@ jq 'del(.id, .source_type, .source, .current_user_can_bypass, .node_id, ._links,
 Verificación (ambos lados iguales, salida vacía de `diff`):
 
 ```bash
-diff <(gh api repos/JesusJs/the-tractor-store-backend-java/rulesets/27647920 | jq -S '.rules') <(jq -S '.rules' docs/github/ruleset-main.json) && echo "ruleset activo = JSON"
+diff <(gh api repos/JesusJs/the-tractor-store-backend-java/rulesets/27647920 | jq -S '{bypass_actors,rules,enforcement,conditions}') <(jq -S '{bypass_actors,rules,enforcement,conditions}' docs/github/ruleset-main.json) && echo "ruleset activo = JSON"
 ```
+
+`bypass_actors` solo lo devuelve la API a un admin del repositorio; con otra cuenta sale `null` y el `diff` lo marca como diferencia. Ejecutado como admin el 2026-12-01 (review del PR #9, J8): salida vacía, `bypass_actors` `[]` en los dos lados.
 
 ---
 

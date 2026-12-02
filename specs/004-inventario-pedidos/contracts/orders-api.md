@@ -34,9 +34,9 @@ Límites (Bean Validation, 400 `VALIDATION_ERROR`, `details` = ruta del campo �
 
 | Campo | Regla |
 |---|---|
-| `firstName`, `lastName` | obligatorio, no en blanco, ≤ 100, sin caracteres de control (review #4) |
+| `firstName`, `lastName` | obligatorio, no en blanco, ≤ 100, sin caracteres de control ni de formato: categorías Unicode `Cc`, `Cf`, `Zl` y `Zp` (review #4; review del PR #5, A07) |
 | `storeId` | obligatorio, no en blanco, ≤ 20, solo letras, dígitos y `-` (review #4) |
-| `extraPickups` | ≤ 500, sin caracteres de control (review #4) |
+| `extraPickups` | ≤ 500, sin caracteres de control ni de formato: categorías Unicode `Cc`, `Cf`, `Zl` y `Zp` (review #4; review del PR #5, A07) |
 | `items` | ≤ 50 elementos; ningún elemento `null` |
 | `items[i].variantId` | obligatorio, no en blanco, ≤ 20, solo letras, dígitos y `-` (review #4) |
 | `items[i].quantity` | obligatorio, entero 1..99 |

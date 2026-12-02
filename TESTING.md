@@ -91,6 +91,7 @@ desactivan reglas globalmente sin documentarlo aquí.
 - SonarCloud caído → el dueño comenta la causa en el PR y **espera la aprobación explícita de Oscar en el
   PR** antes de tocar nada; con ella quita temporalmente el check del ruleset, fusiona y lo restaura (`docs/github/ruleset-main.json` sigue reflejando el estado normal). Después comprueba que
   el ruleset activo vuelve a coincidir con el JSON:
-  `gh api repos/JesusJs/the-tractor-store-backend-java/rulesets/<id> --jq '.rules'` frente a
-  `jq '.rules' docs/github/ruleset-main.json` (el `<id>` sale de `gh api repos/JesusJs/the-tractor-store-backend-java/rulesets`).
+  `diff <(gh api repos/JesusJs/the-tractor-store-backend-java/rulesets/<id> | jq -S '{bypass_actors,rules,enforcement,conditions}') <(jq -S '{bypass_actors,rules,enforcement,conditions}' docs/github/ruleset-main.json)`
+  debe salir vacío (el `<id>` sale de `gh api repos/JesusJs/the-tractor-store-backend-java/rulesets`). `bypass_actors` solo lo
+  devuelve la API a un admin del repositorio: ejecútalo con la cuenta del dueño; con otra sale `null` y aparece como diferencia.
 - PRs desde forks no reciben el secreto y quedan bloqueados (aceptado: no hay contribuciones externas).

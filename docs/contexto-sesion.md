@@ -32,8 +32,8 @@ front hasta la spec 005\*) y pedidos. Migraciones aplicadas en `main`: V1–V5 (
 
 Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mentor; demo y cierre el **2026-12-03**.
 
-1. **PR corto de cierre de la 003** (review del PR #5, A10): en el PR #9 (abierto, draft) desde la rama
-   `003-cierre-salvaguardas`; pasa a hecho cuando se fusione (puntos 2 y 4–7 de la aprobación del PR #3, `diff` vacío del ruleset); el hilo C17 del
+1. **PR corto de cierre de la 003** (review del PR #5, A10): cerrado en el PR #9 (rama
+   `003-cierre-salvaguardas`; puntos 2 y 4–7 de la aprobación del PR #3, `diff` vacío del ruleset); el hilo C17 del
    PR #3 está resuelto.
 2. **Continuación de la 004** (rama `004-eventos-pedidos`; 2026-11-30): la fase 5 (guardas ArchUnit FR-028..FR-030
    con fixtures negativas, T055–T061, y el comentario de `ArchitectureRules`; A11) ya está hecha en la rama; falta
@@ -58,7 +58,7 @@ Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mento
    prod, README/DEPLOYMENT.md, `actions/*` por SHA + Dependabot, `SONAR_TOKEN` a *Scoped Organization Token*, Σ
    cantidad por SKU y prefijo `__Host-`.
 
-Orden de recorte si falta tiempo (backlog): 009 (dejar un E2E), P3 de la 004, 010 (CD manual).
+Orden de recorte si falta tiempo (backlog): 009 (dejar un E2E), P3 de la 004, 010 (CD manual; C10 no se recorta).
 
 ## 5. Arrancar en local
 
@@ -111,7 +111,7 @@ Una funcionalidad = una spec = una rama `NNN-nombre` = un PR.
 - El contrato lo manda el front real: leer sus modelos y servicios antes de especificar (ADR 0008 y 0011).
 - Antes de configurar Boot 4 / Jackson 3, cargar la skill `spring-boot-4-notes` y verificar nombres en los
   metadatos de la versión exacta.
-- Bitácora de prácticas y aprendizajes: `docs/practicas-ia.md` (falta la fila de la 003).
+- Bitácora de prácticas y aprendizajes: `docs/practicas-ia.md`.
 
 ## 7. Reglas del repo
 
