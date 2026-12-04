@@ -371,6 +371,40 @@ implementación (no se inventa aquí).
   cambio de infraestructura que exige confirmación); smoke test en CI con compose (más minutos y
   fragilidad; aporta poco frente a `RequestLimitsIT` + IT existentes).
 
+### Caché de Maven en el paso Image (decisión de la implementación, 2026-12-04)
+
+- **Pregunta**: ¿cachear las dependencias de Maven del `docker build` del CI, dados los 305 s del
+  build en frío local (R3, T007)?
+- **Hechos**:
+  - El `Dockerfile` ya usa `RUN --mount=type=cache,target=/root/.m2`. En un *runner* efímero esa
+    caché empieza vacía en cada ejecución: BuildKit no la persiste entre *runners*.
+  - La caché de capas de Actions (`docker/build-push-action` con `cache-from/cache-to: type=gha`)
+    **no** exporta los *cache mounts*. Con un `pom.xml` sin cambios, la capa de `go-offline` se
+    reutilizaría, pero las dependencias viven en el *mount* y no en la capa. Al cambiar el código,
+    `package` arrancaría con `/root/.m2` vacío y volvería a descargarlo todo. Solo ayuda en los
+    *runs* sin cambios de código, que son justo los que menos importan.
+  - Para exportar el *mount* hace falta una acción de terceros
+    (`reproducible-containers/buildkit-cache-dance`). Eso añade superficie de cadena de suministro
+    en el job que corre con el check obligatorio `build`.
+  - De los 305 s, 236 s fueron la descarga desde Maven Central con la red de este equipo; el
+    prototipo de R3 bajó lo mismo en 44 s. Los *runners* de GitHub suelen descargar de Maven
+    Central bastante más rápido que una red doméstica (práctica común, no medido aquí).
+- **Decision**: **sin caché adicional** en la 006\*. El paso Image es un `docker build` igual al
+  local, con `timeout-minutes: 10`. **Estimación del paso**: unos 2–4 min. Se compone de unos
+  20–40 s para descargar las tres bases (~420 MB comprimidos), unos 60–120 s de `go-offline` y unos
+  60 s entre `package`, `jdeps`/`jlink` y la exportación. Es una estimación, no una medida: el
+  primer *run* del PR la confirma y se anota en `docs/demo-local.md` (T028).
+- **Si el primer run supera ~5 min**: reutilizar el `~/.m2` del *runner*, que `setup-java` ya
+  restaura y que los pasos anteriores llenan, como contexto de construcción con nombre
+  (`docker build --build-context m2=$HOME/.m2` y `RUN --mount=type=bind,from=m2,…`). Así no hace
+  falta ninguna acción nueva. Exige que el `Dockerfile` tenga un valor por defecto para ese
+  contexto en el build local. Encaja mejor en la 007\*, cuando la imagen se publique en ACR y el
+  tiempo del CD importe.
+- **Alternatives considered**: `type=gha` con `build-push-action` (no cubre el *mount*; ver
+  arriba); `buildkit-cache-dance` (acción de terceros en el check obligatorio); copiar el jar
+  del *runner* a la imagen (rompe "sin Java ni Maven en el anfitrión" del build local, SC-001, y
+  haría distintos el `Dockerfile` del CI y el local).
+
 ## R10 — Cookie `Secure` sobre `http://localhost` y `forward-headers-strategy` (FR-009, FR-011)
 
 - Chrome y Firefox tratan `http://localhost` como contexto seguro y aceptan cookies `Secure`

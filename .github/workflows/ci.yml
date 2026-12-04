@@ -54,6 +54,20 @@ jobs:
       - name: Package
         run: ./mvnw -B package -DskipTests -Dspotless.check.skip=true
 
+      # Builds the demo image (no push or login: that belongs to 007*) and keeps it under 300 MB.
+      # The size is the sum of the layers, independent of the runner's image store (FR-021).
+      - name: Image
+        timeout-minutes: 10
+        run: |
+          docker build -t tractor-store-backend:ci .
+          docker image ls tractor-store-backend:ci
+          size=$(docker history --human=false --format '{{.Size}}' tractor-store-backend:ci | awk '{s+=$1} END {print s}')
+          echo "Image layers: $size bytes"
+          if [ "$size" -ge 300000000 ]; then
+            echo "::error::Image layers add up to $size bytes, the limit is 300000000 (FR-003)"
+            exit 1
+          fi
+
       - name: Quality analysis
         if: >-
           (github.event_name == 'pull_request' && github.base_ref == 'main') ||

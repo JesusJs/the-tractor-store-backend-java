@@ -177,7 +177,7 @@ el paso **Image** del CI en verde en el PR.
 
 ### Tests for User Story 4 (primero, en rojo)
 
-- [ ] T021 [P] [US4] Crear `test/ProdProfileWithoutDbUrlIT.java` al estilo de `StartupFailFastIT` (sin Testcontainers; research R9):
+- [X] T021 [P] [US4] Crear `test/ProdProfileWithoutDbUrlIT.java` al estilo de `StartupFailFastIT` (sin Testcontainers; research R9):
   - `SpringApplicationBuilder(TractorStoreApplication.class)` con perfil `prod`.
   - Un `StandardEnvironment` cuyas fuentes **no** incluyan las variables de entorno del sistema (subclase que sobrescribe `customizePropertySources` y solo añade las propiedades del sistema). Así el test es determinista aunque el desarrollador exporte `DB_URL`. Verificar con la skill `spring-boot-4-notes` cómo se pasa el entorno al builder en Boot 4.1.
   - Argumentos `--DB_USER=nobody --DB_PASSWORD=nothing --server.port=0`.
@@ -187,8 +187,8 @@ el paso **Image** del CI en verde en el PR.
 
 ### Implementation for User Story 4
 
-- [ ] T022 [US4] Crear `main/ProdEnvironmentConfiguration.java` (paquete raíz, fuera de todo módulo; research R9): `@Configuration(proxyBeanMethods = false)`, `@Profile("prod")`, con un `@Bean static BeanFactoryPostProcessor`. Ese *bean* recibe el `Environment` y llama a `environment.resolveRequiredPlaceholders("${" + name + "}")` para `DB_URL`, `DB_USER` y `DB_PASSWORD`, en ese orden, antes de que se cree ningún *bean*. El fallo es `IllegalArgumentException: Could not resolve placeholder 'DB_URL' …`. Javadoc en inglés que cite FR-019 y la review 001 #11. Pasa T021; `ModularityTests` sigue en verde
-- [ ] T023 [US4] Crear `scripts/smoke-test.sh` (ejecutable, `#!/usr/bin/env bash`, `set -euo pipefail`, comentarios en inglés con el estilo de `scripts/reset-demo-stock.sh`) según `specs/006-despliegue-local/contracts/demo-runtime.md` §smoke-test (FR-020):
+- [X] T022 [US4] Crear `main/ProdEnvironmentConfiguration.java` (paquete raíz, fuera de todo módulo; research R9): `@Configuration(proxyBeanMethods = false)`, `@Profile("prod")`, con un `@Bean static BeanFactoryPostProcessor`. Ese *bean* recibe el `Environment` y llama a `environment.resolveRequiredPlaceholders("${" + name + "}")` para `DB_URL`, `DB_USER` y `DB_PASSWORD`, en ese orden, antes de que se cree ningún *bean*. El fallo es `IllegalArgumentException: Could not resolve placeholder 'DB_URL' …`. Javadoc en inglés que cite FR-019 y la review 001 #11. Pasa T021; `ModularityTests` sigue en verde
+- [X] T023 [US4] Crear `scripts/smoke-test.sh` (ejecutable, `#!/usr/bin/env bash`, `set -euo pipefail`, comentarios en inglés con el estilo de `scripts/reset-demo-stock.sh`) según `specs/006-despliegue-local/contracts/demo-runtime.md` §smoke-test (FR-020):
   - Configuración: `BASE_URL="${BASE_URL:-http://localhost:5271}"`; exigir `curl` y `jq`.
   - Función `step <nombre>` que imprime el paso; en el primer fallo, `FAILED: <paso> (<motivo>)` en *stderr* y `exit 1`. Todas las llamadas con `curl -sS --max-time 5`.
   - Pasos en orden:
@@ -200,8 +200,8 @@ el paso **Image** del CI en verde en el PR.
     6. `receipt`: `GET /api/v1/orders/{id}` con la misma cookie → 200 y mismo `id`.
   - Al final, `OK` y `exit 0`.
   - No usar el *jar* de cookies de `curl` (research R9).
-- [ ] T024 [US4] Validar quickstart §4 (AS4.1–AS4.4, SC-001, SC-002): con la demo en marcha, `time scripts/smoke-test.sh` → 6 pasos OK, salida 0, < 10 s; `BASE_URL=http://127.0.0.1:5999 scripts/smoke-test.sh` → salida ≠ 0 con `FAILED: readiness`; con el stock agotado (o simulando un SKU a 0), el mensaje cita `reset-demo-stock.sh`
-- [ ] T025 [US4] Añadir a `.github/workflows/ci.yml`, en el job `build` y justo después de `Package`, el paso `- name: Image` (FR-021, research R9):
+- [X] T024 [US4] Validar quickstart §4 (AS4.1–AS4.4, SC-001, SC-002): con la demo en marcha, `time scripts/smoke-test.sh` → 6 pasos OK, salida 0, < 10 s; `BASE_URL=http://127.0.0.1:5999 scripts/smoke-test.sh` → salida ≠ 0 con `FAILED: readiness`; con el stock agotado (o simulando un SKU a 0), el mensaje cita `reset-demo-stock.sh`
+- [X] T025 [US4] Añadir a `.github/workflows/ci.yml`, en el job `build` y justo después de `Package`, el paso `- name: Image` (FR-021, research R9):
   - `timeout-minutes: 10`.
   - `docker build -t tractor-store-backend:ci .`.
   - Suma de capas con `docker history --human=false --format '{{.Size}}' tractor-store-backend:ci | awk '{s+=$1} END {print s}'`. El paso falla con un mensaje claro si es ≥ 300 000 000.
