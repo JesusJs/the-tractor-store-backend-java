@@ -35,3 +35,6 @@ Reglas: `shared` no depende de ningún módulo de dominio y no contiene lógica 
 
 ## Actualización 2026-11-24 (ADR 0011)
 `shared.infrastructure.web` admite también el componente técnico de sesión que lee o crea la cookie `ts_session` (ADR 0004), usado por `cart` y `order`. Sigue sin lógica de negocio, entidades ni tablas.
+
+## Actualización 2026-12-04 (ADR 0012)
+`shared.infrastructure.web` admite también dos filtros de servlet técnicos: `SecurityHeadersFilter` (`X-Content-Type-Options: nosniff` en todas las respuestas) y `RequestBodyLimitFilter` (cuerpo de más de 65 536 bytes → 413 `PAYLOAD_TOO_LARGE`, antes de Spring MVC y de CORS). Siguen sin lógica de negocio, entidades ni tablas.

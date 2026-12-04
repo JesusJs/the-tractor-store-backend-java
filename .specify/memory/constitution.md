@@ -1,4 +1,25 @@
 <!--
+Sync Impact Report (1.4.0)
+- Cambio de versión: 1.3.0 → 1.4.0 (MINOR: se amplía materialmente la lista de `shared` del
+  principio II; no se elimina ni redefine ningún principio).
+- Principios modificados (mismos títulos):
+  II. Monolito modular + hexagonal: `shared` admite también las cabeceras de seguridad de
+  respuesta (`SecurityHeadersFilter`, `X-Content-Type-Options: nosniff`) y el límite de tamaño del
+  cuerpo de las peticiones (`RequestBodyLimitFilter`, 413 `PAYLOAD_TOO_LARGE`), que pasan del
+  *ingress* a la aplicación porque la demo local de la spec 006\* no tiene proxy delante
+  (ADR 0012). "Cómo se comprueba" cita la ADR 0012.
+  I. Contrato primero: sin cambio de texto; el código `PAYLOAD_TOO_LARGE` entra en el contrato con
+  la ADR 0012, como exige el principio.
+- Secciones añadidas: ninguna
+- Secciones eliminadas: ninguna
+- Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
+  ✅ Ya actualizado en el mismo cambio: ADR 0009 (Actualización 2026-12-04).
+  ⚠ Pendiente en la spec 006\* (T003): fila 413 en `docs/api-contract.md`.
+  ⚠ Pendiente en la spec 006\* (T019): comentario de `shared/package-info.java` con los dos filtros.
+- TODOs diferidos: ninguno.
+- Aprobación: usuario, 2026-12-04 (ADR 0012 aceptada; con *ingress* en la 007\* los filtros se
+  quedan y el límite del *ingress* MUST ser ≥ 64 KB).
+
 Sync Impact Report (1.3.0)
 - Cambio de versión: 1.2.1 → 1.3.0 (MINOR: se amplía materialmente el principio II y se
   reformulan reglas de IV, V y VI para reflejar el contrato real del front; no se elimina ningún
@@ -80,7 +101,9 @@ devuelvan tipos anotados con `@Entity`; revisión del subagente `spec-reviewer` 
 - `shared` MUST limitarse a lo técnico y transversal (jerarquía de errores, `traceId`, CORS,
   el componente que lee o crea la cookie de sesión `ts_session` y la validación técnica de
   entrada común a todos los adaptadores web: `JsonCoercionConfiguration`, que rechaza un número
-  JSON en un campo de texto, y los patrones compartidos de `InputPatterns`):
+  JSON en un campo de texto, y los patrones compartidos de `InputPatterns`; las cabeceras de
+  seguridad de respuesta (`SecurityHeadersFilter`) y el límite de tamaño del cuerpo de las
+  peticiones (`RequestBodyLimitFilter`)):
   se declara `@ApplicationModule(type = OPEN)`, no depende de ningún otro módulo y no contiene
   lógica de negocio, entidades ni tablas. Añadirle otra cosa requiere ADR. Su paquete
   `shared.error` MUST ser Java puro, porque lo usan los `domain`.
@@ -92,7 +115,8 @@ devuelvan tipos anotados con `@Entity`; revisión del subagente `spec-reviewer` 
 
 **Cómo se comprueba**: `ApplicationModules.of(...).verify()` (`ModularityTests`) y reglas ArchUnit
 (`HexagonalArchitectureTests`) se ejecutan en `./mvnw test` en cada build local y de CI; un fallo
-bloquea el merge. Referencias: ADR 0001, ADR 0009 (módulo `shared`) y ADR 0011 (sesión en `shared`).
+bloquea el merge. Referencias: ADR 0001, ADR 0009 (módulo `shared`), ADR 0011 (sesión en `shared`) y ADR 0012
+(filtros de cabeceras y de tamaño del cuerpo en `shared`).
 
 **Razón**: fronteras explícitas y testeables; el backend anterior falló por no tenerlas.
 
@@ -234,4 +258,4 @@ Referencia: ADR 0005.
   justificación en "Complexity Tracking" bloquea el PR.
 - Guía operativa del día a día: `CLAUDE.md` y las skills de `.claude/skills/`.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-11-26
+**Version**: 1.4.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-04

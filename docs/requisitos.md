@@ -21,7 +21,7 @@ Resumen de la *Guía de aprendizaje Tractor Store* (sesión 2, fases B1–B12; s
 - Actuator: health (liveness/readiness), info con versión (git SHA).
 - Perfiles `dev`, `test`, `prod`; secretos solo por variables de entorno.
 - Dockerfile multi-stage, usuario no-root, imagen < 300 MB.
-- CI: formato → tests → arquitectura → build → imagen. CD: push a main → deploy → smoke test.
+- CI: formato → tests → arquitectura → build → imagen. CD: push a main → deploy → smoke test. **Desviación temporal** hasta la 007\* (ver la tabla de desviaciones).
 - Documentación: README, ADRs (mín. monolito modular, eventos internos, Flyway), TESTING.md, DEPLOYMENT.md.
 
 ## Desviaciones conscientes respecto a la guía
@@ -36,3 +36,4 @@ Resumen de la *Guía de aprendizaje Tractor Store* (sesión 2, fases B1–B12; s
 | Fly.io / Render (C5) | Azure Container Apps + Terraform + OIDC | 0005 |
 | Paquetes `api`/`internal` (B9) | `api` + capas hexagonales internas | 0001 |
 | Módulo Cart en el backend (sesión 2, tabla *Módulo Cart*): `GET /cart`, `GET /cart/mini`, `POST /cart/items` y `DELETE /cart/items/{sku}` por cookie; en la fase 7, `CartService` del front consumiéndolos | **Temporal**, por decisión del mentor (review del PR #5, A01): el carrito vive en `localStorage` del front y `GET /cart` solo crea `ts_session` y devuelve un carrito vacío. Efecto: en 7 de 23 productos (AU-02, AU-03, AU-04, AU-06, AU-07, CL-01, CL-08) el carrito muestra el precio "desde" y el recibo cobra el de la variante. **La cierra la spec 005\* `carrito-servidor` (2026-12-01)**: los 4 endpoints con `ts_session`, precio real de la variante y stock, y el `CartService` del front consumiéndolos ([issue del front](https://github.com/JesusJs/the-tractore-store/issues/1)). Mitigación para la demo: SKUs cuyo precio coincide con el "desde" (`specs/004-inventario-pedidos/quickstart.md` §5.1) | 0011 |
+| CD: push a main → deploy → smoke test (C5) y fecha de la fila 006\* (2026-12-02) | **Temporal**, pendiente de la respuesta del mentor en la [issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8): plan B con demo local por `docker compose` (spec 006\* `despliegue-local`); la parte Azure (Terraform, ACR, Container Apps, OIDC, CD con smoke test) pasa a la 007\* `despliegue-azure` (fecha provisional 2026-12-15). Cuando el mentor responda, esta fila se actualiza con su decisión | 0005 (sin cambios: se secuencia, no se sustituye) |
