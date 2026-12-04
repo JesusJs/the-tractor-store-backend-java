@@ -23,6 +23,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # No step pushes: gitleaks and Sonar only read the local history, so GITHUB_TOKEN stays out of .git/config
+          persist-credentials: false
 
       - name: Secret scan
         env:
