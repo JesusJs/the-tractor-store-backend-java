@@ -1,7 +1,7 @@
 # Tractor Store — Backend (Java)
 
 Backend del Tractor Store (reto de micro-frontends). El front Angular ya existe y **no cambia**: este backend debe cumplir su contrato.
-Demo y cierre: **3 de diciembre de 2026** (fechas de cada spec en `docs/backlog.md`).
+Presentación y cierre: **10 de diciembre de 2026** (fechas de cada spec en `docs/backlog.md`).
 
 ## Stack
 - Java 21 · Spring Boot 4.1.x · Maven (wrapper `./mvnw`) · Spring Modulith 2.x

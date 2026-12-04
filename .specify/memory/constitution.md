@@ -1,4 +1,16 @@
 <!--
+Sync Impact Report (1.4.1)
+- Cambio de versión: 1.4.0 → 1.4.1 (PATCH: solo fechas, sin cambio de alcance).
+- Principios modificados (mismos títulos):
+  VII. Simplicidad y plazo: la demo y el cierre del 2026-12-03 pasan a la presentación y el cierre
+  del 2026-12-10 (la spec 006\* fija la presentación la semana siguiente al 2026-12-03).
+- Secciones añadidas: ninguna
+- Secciones eliminadas: ninguna
+- Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
+  ✅ Ya actualizados en el mismo cambio: CLAUDE.md y docs/backlog.md.
+- TODOs diferidos: ninguno.
+- Aprobación: usuario, 2026-12-04.
+
 Sync Impact Report (1.4.0)
 - Cambio de versión: 1.3.0 → 1.4.0 (MINOR: se amplía materialmente la lista de `shared` del
   principio II; no se elimina ni redefine ningún principio).
@@ -14,8 +26,8 @@ Sync Impact Report (1.4.0)
 - Secciones eliminadas: ninguna
 - Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
   ✅ Ya actualizado en el mismo cambio: ADR 0009 (Actualización 2026-12-04).
-  ⚠ Pendiente en la spec 006\* (T003): fila 413 en `docs/api-contract.md`.
-  ⚠ Pendiente en la spec 006\* (T019): comentario de `shared/package-info.java` con los dos filtros.
+  ✅ Resuelto en la spec 006\* (T003): fila 413 en `docs/api-contract.md`.
+  ✅ Resuelto en la spec 006\* (T019): comentario de `shared/package-info.java` con los dos filtros.
 - TODOs diferidos: ninguno.
 - Aprobación: usuario, 2026-12-04 (ADR 0012 aceptada; con *ingress* en la 007\* los filtros se
   quedan y el límite del *ingress* MUST ser ≥ 64 KB).
@@ -192,7 +204,8 @@ Referencias: ADR 0004 y ADR 0011.
 
 ### VII. Simplicidad y plazo
 
-- La demo y el cierre son el 2026-12-03 (replanificado en la review del PR #5, A02); YAGNI manda.
+- La presentación y el cierre son el 2026-12-10 (replanificados por el autor el 2026-12-04; antes
+  2026-12-03, review del PR #5, A02); YAGNI manda.
 - Fuera de alcance: Keycloak, Grafana, OpenTelemetry completo, caché, k6, Kafka.
 - En alcance desde la spec 003: SonarCloud, solo para este repositorio de backend (el front se
   analiza desde su propio repositorio; sin instalación autoalojada), con el Quality Gate integrado **Sonar way** (código nuevo: cobertura ≥ 80 %,
@@ -258,4 +271,4 @@ Referencia: ADR 0005.
   justificación en "Complexity Tracking" bloquea el PR.
 - Guía operativa del día a día: `CLAUDE.md` y las skills de `.claude/skills/`.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-04
+**Version**: 1.4.1 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-04

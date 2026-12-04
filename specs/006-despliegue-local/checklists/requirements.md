@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [x] No [NEEDS CLARIFICATION] markers remain — FR-024 resuelto en la sesión 2026-12-03 (desviación temporal pendiente del mentor, issue #8)
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-024 resuelto en la sesión 2026-12-03 y cerrado con la decisión del mentor en la issue #8 (Clarifications 2026-12-04)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) — *misma excepción*: los criterios son los comandos de aceptación del prompt

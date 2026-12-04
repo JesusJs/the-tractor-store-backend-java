@@ -1,6 +1,6 @@
 # Contexto de sesión — handoff del backend
 
-Estado a 2026-12-04: en `main` están fusionados los PR #1 (001), #2 (002), #3 (003), #5 (004), #9 (cierre de la 003, 2026-12-01) y #11 (continuación de la 004, 2026-12-02). Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
+Estado a 2026-12-04: en `main` están fusionados los PR #1 (001), #2 (002), #3 (003), #5 (004), #9 (cierre de la 003, 2026-12-01), #11 (continuación de la 004, 2026-12-02) y #14 (C10, 2026-12-02). La spec 006\* `despliegue-local` está en su rama (`006-despliegue-local`). Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
 Este documento resume y enlaza; la fuente de verdad sigue siendo la tabla "Fuente de verdad" de `CLAUDE.md`
 (constitución, `docs/api-contract.md`, `docs/backlog.md`, `docs/adr/`, `specs/NNN-*/`).
 
@@ -33,25 +33,27 @@ Modulith 2.1.1). Las migraciones aplicadas no se editan nunca: siempre una nueva
 
 ## 4. Pendientes priorizados
 
-Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mentor; demo y cierre el **2026-12-03**.
+Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mentor; presentación y cierre el **2026-12-10** (antes 2026-12-03; constitución 1.4.1).
 
 1. **Issues `mentor-condition` abiertas** (compromisos con fecha con el mentor):
    - [#15](https://github.com/JesusJs/the-tractor-store-backend-java/issues/15) (prioridad **alta**, 2026-12-26):
      migrar `SONAR_TOKEN` del token personal (caduca el 2027-01-02) a un usuario técnico con *Execute Analysis*
      solo en este proyecto, en Actions y en Dependabot. Hasta entonces los PR de Dependabot no pasan el análisis
      (`TESTING.md` §Acciones de CI fijadas por SHA).
-   - [#12](https://github.com/JesusJs/the-tractor-store-backend-java/issues/12) (2026-12-03, sujeta a
-     confirmación): no bloqueantes de la review del PR #9 (S1, J2, J6, J9–J11, J13–J15, regla de estados
+   - [#12](https://github.com/JesusJs/the-tractor-store-backend-java/issues/12) (2026-12-03, vencida; por
+     replanificar con el mentor): no bloqueantes de la review del PR #9 (S1, J2, J6, J9–J11, J13–J15, regla de estados
      efímeros), una casilla por punto.
-   - [#13](https://github.com/JesusJs/the-tractor-store-backend-java/issues/13) (2026-12-03, sujeta a
-     confirmación): no bloqueantes de la review del PR #11 (K2–K10, N3–N5).
-2. **005\* `carrito-servidor`** (2026-12-01; A01): los 4 endpoints de la guía con `ts_session`, precio real de la
-   variante y stock, y `CartService` del front consumiéndolos
-   ([issue del front](https://github.com/JesusJs/the-tractore-store/issues/1)). Hasta entonces, en la demo solo
+   - [#13](https://github.com/JesusJs/the-tractor-store-backend-java/issues/13) (2026-12-03, vencida; por
+     replanificar con el mentor): no bloqueantes de la review del PR #11 (K2–K10, N3–N5).
+2. **005\* `carrito-servidor`** (2026-12-08, sujeta a confirmación con el mentor; antes 2026-12-01; A01): los 4
+   endpoints de la guía con `ts_session`, precio real de la variante y stock. Solo backend: el `CartService` del
+   front queda fuera ([decisión del mentor en la issue #7](https://github.com/JesusJs/the-tractor-store-backend-java/issues/7#issuecomment-7393819217)). Hasta entonces, en la demo solo
    SKUs con el precio "desde" (`specs/004-inventario-pedidos/quickstart.md` §5.1).
-3. **006\* `despliegue-azure-esqueleto`** (2026-12-02): Dockerfile multi-stage no-root, Terraform, GitHub Actions con
-   OIDC, mismo origen para front y API (o `SameSite=None; Secure` + CORS), límites de frecuencia y de cuerpo
-   (64 KB) en el ingress y `nosniff` (A04). **Plan B**: demo local con `docker compose`.
+3. **006\* `despliegue-local`** (2026-12-10; plan B por la [decisión del mentor en la issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8#issuecomment-7393819600)): imagen
+   no-root, demo de un comando con `docker compose --profile demo`, `nosniff` y 64 KB en la app (ADR 0012), IT de
+   `prod` sin `DB_URL`, smoke test y paso Image en la CI ([`docs/demo-local.md`](demo-local.md)). La parte Azure
+   (Terraform, OIDC, mismo origen, límite de frecuencia) es la **007\* `despliegue-azure`**, sin fecha: solo si se
+   va a por el «Aprobado».
 4. **Issues del front** (repo del front):
    - El botón "Add to cart" sigue activo con "Out of stock": en
      `packages/mfe-decide/src/app/remote-entry/entry.component.html` el `[disabled]` solo mira
@@ -88,6 +90,7 @@ docker compose up -d --wait postgres
   (`docker context ls`). Testcontainers usa por defecto `/var/run/docker.sock` (Engine nativo). Si solo corre Docker
   Desktop (`systemctl --user start docker-desktop`), hay que apuntar `DOCKER_HOST` a su socket o usar el Engine
   nativo; comprueba con `docker info` qué daemon responde antes de culpar a los tests.
+- **Demo con la imagen Docker** (sin Java en el equipo): `docs/demo-local.md`.
 - **Restaurar el stock de la demo** (tras pedidos de prueba o antes de presentar): `scripts/reset-demo-stock.sh`
   (por defecto `127.0.0.1:5432`, como `compose.yaml`; `DB_PORT=55432 scripts/reset-demo-stock.sh` si publicaste
   Postgres en otro puerto). Reaplica el `INSERT` de V4, conserva los pedidos y se niega a tocar hosts no locales;

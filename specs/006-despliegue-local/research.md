@@ -408,7 +408,7 @@ implementación (no se inventa aquí).
 ## R10 — Cookie `Secure` sobre `http://localhost` y `forward-headers-strategy` (FR-009, FR-011)
 
 - Chrome y Firefox tratan `http://localhost` como contexto seguro y aceptan cookies `Secure`
-  (práctica común documentada por los navegadores; **no verificado aún en esta demo**). Front
+  (práctica común documentada por los navegadores; verificado en esta demo con un navegador Chromium en T013 y T031: el pedido desde el front llega a la página de gracias sin *override*). Front
   (`localhost:4200`) y API (`localhost:5271`) son el mismo *site*, así que `SameSite=Lax` no
   bloquea. Se mantiene la cookie de `prod` y se verifica con el pedido desde el front
   (quickstart §5). Si falla, el *override* `TRACTORSTORE_SESSION_SECURECOOKIE=false` (*relaxed binding* de

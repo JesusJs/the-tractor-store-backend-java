@@ -215,7 +215,7 @@ el paso **Image** del CI en verde en el PR.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T026 [P] Actualizar `docs/backlog.md` (FR-022, FR-023):
+- [X] T026 [P] Actualizar `docs/backlog.md` (FR-022, FR-023):
   - Fila 006\*: renombrar a `despliegue-local` (plan B, esta spec, [issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8)). Su contenido pasa a: imagen, demo con compose, `nosniff` y límite de 64 KB trasladados del *ingress* a la app, IT de `prod` sin `DB_URL` y smoke test. Lo de Azure se mueve a la 007\*.
   - Fila **007\*** `despliegue-azure` (creada al aprobar la ADR 0012, 2026-12-04, con la condición del límite del *ingress* ≥ 64 KB; comprobar que contiene):
     - Terraform, ACR, Container Apps, PostgreSQL Flexible, Log Analytics, OIDC y URL pública.
@@ -228,8 +228,8 @@ el paso **Image** del CI en verde en el PR.
   - Nota del asterisco: 009 y 010 pasarían a 008\* y 009\*.
   - En la fila 010, añadir Dependabot `docker` para los *digests* del `Dockerfile` (plan, Riesgos).
   - Actualizar la línea "Imprescindible para la demo" con el nombre nuevo de la 006\*.
-- [ ] T027 [P] Revisar que `docs/requisitos.md` (T001) y `docs/backlog.md` (T026) no se contradicen. La decisión del mentor (enlace al comentario de la issue #8) y la condición de la 007\* («Aprobado», sin fecha) deben coincidir en ambos.
-- [ ] T028 Crear `docs/demo-local.md` (FR-025, español). Contenido:
+- [X] T027 [P] Revisar que `docs/requisitos.md` (T001) y `docs/backlog.md` (T026) no se contradicen. La decisión del mentor (enlace al comentario de la issue #8) y la condición de la 007\* («Aprobado», sin fecha) deben coincidir en ambos.
+- [X] T028 Crear `docs/demo-local.md` (FR-025, español; el tiempo real del paso Image se anota tras el primer run del CI del PR). Contenido:
   - Requisitos: Docker y Compose v2, `curl` y `jq`.
   - Cómo arrancar: `docker compose --profile demo up -d --build`, con `DB_PORT` si el 5432 está ocupado.
   - Cómo comprobar: `scripts/smoke-test.sh`.
@@ -241,9 +241,9 @@ el paso **Image** del CI en verde en el PR.
   - Tamaño real de la imagen (T007) y tiempo real del paso Image en el primer run del CI del PR (estimación del plan: +1,5 a 3 min).
   - Cookie `Secure` sobre `http://localhost`: el resultado de T013.
   - Enlace a `specs/006-despliegue-local/quickstart.md`.
-- [ ] T029 `./mvnw spotless:apply`, `./mvnw verify` en verde y cobertura de JaCoCo del código nuevo (`SecurityHeadersFilter`, `RequestBodyLimitFilter`, `ProdEnvironmentConfiguration`) ≥ 80 % en `target/site/jacoco/index.html` (Quality Gate Sonar way, ADR 0010; SC-004)
-- [ ] T030 Escaneo de secretos local antes del PR (SC-007): `docker run --rm -v "$PWD":/repo zricethezav/gitleaks:v8.30.1 git --redact --exit-code 1 /repo`. Debe dar 0 hallazgos. Comprobar además, con `docker inspect tractor-store-backend:local`, que la imagen no tiene `Env` con credenciales
-- [ ] T031 Pasada completa del quickstart §1–§8 desde un estado sin contenedores del proyecto (`docker compose --profile demo down`, **sin** `-v`) y marcar en `specs/006-despliegue-local/checklists/requirements.md` lo que corresponda; cualquier desviación se anota en `docs/demo-local.md`
+- [X] T029 `./mvnw spotless:apply`, `./mvnw verify` en verde y cobertura de JaCoCo del código nuevo (`SecurityHeadersFilter`, `RequestBodyLimitFilter`, `ProdEnvironmentConfiguration`) ≥ 80 % en `target/site/jacoco/index.html` (Quality Gate Sonar way, ADR 0010; SC-004)
+- [X] T030 Escaneo de secretos local antes del PR (SC-007): `docker run --rm -v "$PWD":/repo zricethezav/gitleaks:v8.30.1 git --redact --exit-code 1 /repo`. Debe dar 0 hallazgos. Comprobar además, con `docker inspect tractor-store-backend:local`, que la imagen no tiene `Env` con credenciales
+- [X] T031 Pasada completa del quickstart §1–§8 desde un estado sin contenedores del proyecto (`docker compose --profile demo down`, **sin** `-v`) y marcar en `specs/006-despliegue-local/checklists/requirements.md` lo que corresponda; cualquier desviación se anota en `docs/demo-local.md`
 
 ---
 

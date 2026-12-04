@@ -35,10 +35,10 @@ Esperado: < 300 MB. Es la misma comprobación que el paso Image del CI (prototip
 Con un `.env` y un `target/` presentes en el repositorio:
 
 ```bash
-docker run --rm --entrypoint sh tractor-store-backend:local -c 'find / -name ".env*" -o -name "*.git" -o -name target 2>/dev/null | grep -v ^/proc'
+docker run --rm --entrypoint sh tractor-store-backend:local -c 'find / -name ".env*" -o -name "*.git" -o -name target 2>/dev/null | grep -v -e ^/proc -e ^/sys'
 ```
 
-Esperado: salida vacía.
+Esperado: salida vacía (`/proc` y `/sys` son del kernel, no de la imagen).
 
 ## 3. Arrancar la demo (P2, SC-001)
 
