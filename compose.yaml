@@ -23,5 +23,31 @@ services:
       timeout: 3s
       retries: 10
 
+  # Local demo of the prod image (spec 006). Only started with --profile demo, so
+  # `docker compose up -d postgres` (dev flow) is unchanged.
+  # Single replica on purpose: republish-outstanding-events-on-restart is only safe with one (FR-012).
+  app:
+    profiles: [demo]
+    build: .
+    image: tractor-store-backend:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # Internal compose network, not the published DB_PORT
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-tractor}
+      DB_USER: ${DB_USER:-tractor}
+      DB_PASSWORD: ${DB_PASSWORD:-tractor}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+    ports:
+      # Loopback only, on the port the front has hard-coded (5271). Both families so that
+      # localhost works whether it resolves to 127.0.0.1 or ::1. On a host without IPv6
+      # loopback, remove the [::1] line or the container will not start.
+      - "127.0.0.1:5271:8080"
+      - "[::1]:5271:8080"
+    # Longer than the 10 s web drain + 10 s async executor wait (FR-013)
+    stop_grace_period: 30s
+
 volumes:
   tractor-pgdata:

@@ -87,8 +87,8 @@ solo en *loopback* (`127.0.0.1` y `::1`, puerto 5271), con apagado ordenado; el 
 
 ### Implementation for User Story 2
 
-- [ ] T009 [P] [US2] En `res/application.yml` añadir (FR-013, research R6): `spring.task.execution.shutdown.await-termination: true` y `spring.task.execution.shutdown.await-termination-period: 10s` ("unos 10 s" de FR-013), y `spring.lifecycle.timeout-per-shutdown-phase: 10s`. Comentario en inglés: el listener asíncrono de `notifications` termina antes de salir, y `server.shutdown` **no** se añade porque `graceful` es el valor por defecto desde Boot 3.4 (cita: https://docs.spring.io/spring-boot/4.1/reference/web/graceful-shutdown.html) (FR-014)
-- [ ] T010 [US2] Añadir a `compose.yaml` el servicio `app` (comentarios en inglés, `postgres` sin cambios), según `specs/006-despliegue-local/contracts/demo-runtime.md` y data-model §2:
+- [X] T009 [P] [US2] En `res/application.yml` añadir (FR-013, research R6): `spring.task.execution.shutdown.await-termination: true` y `spring.task.execution.shutdown.await-termination-period: 10s` ("unos 10 s" de FR-013), y `spring.lifecycle.timeout-per-shutdown-phase: 10s`. Comentario en inglés: el listener asíncrono de `notifications` termina antes de salir, y `server.shutdown` **no** se añade porque `graceful` es el valor por defecto desde Boot 3.4 (cita: https://docs.spring.io/spring-boot/4.1/reference/web/graceful-shutdown.html) (FR-014)
+- [X] T010 [US2] Añadir a `compose.yaml` el servicio `app` (comentarios en inglés, `postgres` sin cambios), según `specs/006-despliegue-local/contracts/demo-runtime.md` y data-model §2:
   - Construcción: `profiles: [demo]`, `build: .`, `image: tractor-store-backend:local`.
   - Arranque: `depends_on: postgres: condition: service_healthy` (FR-007).
   - `environment` (FR-008, FR-010):
@@ -101,15 +101,15 @@ solo en *loopback* (`127.0.0.1` y `::1`, puerto 5271), con apagado ordenado; el 
   - `ports` (FR-009): `"127.0.0.1:5271:8080"` y `"[::1]:5271:8080"`, con un comentario sobre el puerto fijo del front y sobre que en un anfitrión sin IPv6 en *loopback* hay que quitar la línea `[::1]`.
   - `stop_grace_period: 30s` (> 10 s + 10 s, FR-013).
   - Comentario: una sola réplica, porque `republish-outstanding-events-on-restart` solo es seguro con una (FR-012, I1). Sin `deploy.replicas`.
-- [ ] T011 [P] [US2] En `.env.example` añadir, comentada y con comentario en inglés, `# CORS_ALLOWED_ORIGINS=http://localhost:4200` (origen del front en la demo; FR-010)
-- [ ] T012 [US2] Validar quickstart §3, §6 y §8 (AS2.1–AS2.3, AS2.5, AS2.6, SC-008):
+- [X] T011 [P] [US2] En `.env.example` añadir, comentada y con comentario en inglés, `# CORS_ALLOWED_ORIGINS=http://localhost:4200` (origen del front en la demo; FR-010)
+- [X] T012 [US2] Validar quickstart §3, §6 y §8 (AS2.1–AS2.3, AS2.5, AS2.6, SC-008):
   - Sin `.env`, `DB_PORT=55432 docker compose --profile demo up -d --build` deja `app` en `healthy`.
   - `docker compose --profile demo ps` muestra solo `127.0.0.1:5271->8080/tcp` y `[::1]:5271->8080/tcp`.
   - `curl -v http://localhost:5271/actuator/health/readiness` conecta por `::1` y devuelve 200.
   - Confirmar un pedido y lanzar `docker compose --profile demo stop` de inmediato: en los logs, `Graceful shutdown complete` y `No publications outstanding!` antes de 30 s.
   - Tras `docker compose --profile demo down`, `docker compose up -d postgres` levanta solo `postgres`.
   - **Nunca** `down -v`: borraría el volumen `tractor-pgdata` del flujo `dev`.
-- [ ] T013 [US2] Validar quickstart §5 (AS2.4, SC-005): front sin cambios en `http://localhost:4200` contra la demo; completar un pedido hasta la página de gracias y comprobar en DevTools `ts_session` con `Secure` y `SameSite=Lax`. Si la cookie falla por `Secure` sobre `http://localhost`: añadir `TRACTORSTORE_SESSION_SECURECOOKIE: "false"` **solo** en el servicio `app` de `compose.yaml`, con un comentario que cite el fallo observado (FR-011, research R10), y anotarlo en `docs/demo-local.md`; nunca en `res/application-prod.yml`
+- [X] T013 [US2] Validar quickstart §5 (AS2.4, SC-005): front sin cambios en `http://localhost:4200` contra la demo; completar un pedido hasta la página de gracias y comprobar en DevTools `ts_session` con `Secure` y `SameSite=Lax`. Si la cookie falla por `Secure` sobre `http://localhost`: añadir `TRACTORSTORE_SESSION_SECURECOOKIE: "false"` **solo** en el servicio `app` de `compose.yaml`, con un comentario que cite el fallo observado (FR-011, research R10), y anotarlo en `docs/demo-local.md`; nunca en `res/application-prod.yml`
 
 **Checkpoint**: demo completa con el front; MVP (US1 + US2) listo para la presentación.
 
