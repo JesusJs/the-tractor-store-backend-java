@@ -82,7 +82,9 @@ desactivan reglas globalmente sin documentarlo aquí.
   no. Comprobación: `grep -nE 'uses: [^ ]+@v[0-9]' .github/workflows/*.yml` no devuelve nada.
 - Las actualizaciones las propone **Dependabot** (`.github/dependabot.yml`): cada semana abre un PR para
   `github-actions` (cambia el SHA y el comentario a la vez) y otro para `maven`; las subidas *minor* y
-  *patch* van agrupadas en un solo PR por ecosistema y las *major* en PRs separados.
+  *patch* van agrupadas en un solo PR por ecosistema y las *major* en PRs separados. Espera (`cooldown`)
+  de 7 días desde la publicación de cada versión, para dar margen a que una versión comprometida se
+  detecte y se retire; no aplica a las actualizaciones de seguridad.
 - **Hoy los PR de Dependabot no pasan el análisis**: no reciben los secretos de Actions sino los de
   Dependabot (*Settings → Secrets and variables → Dependabot*), y `SONAR_TOKEN` **no** se guarda ahí porque
   es un token personal y el CI de esos PR ejecuta código nuevo sin revisar (review del PR #14). Sin él,
