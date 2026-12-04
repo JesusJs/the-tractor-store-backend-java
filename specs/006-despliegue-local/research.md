@@ -119,6 +119,10 @@ al construir. Lo cubren el arranque del contenedor (`healthy`) y el smoke test (
 | Clase Java propia (`java -cp … HealthCheck`) | 0 MB | arranca una JVM en cada comprobación (cientos de MB y segundos de CPU cada 10 s); descartada |
 | Sin `HEALTHCHECK` (solo `healthcheck` en compose) | 0 MB | incumple FR-004 (la imagen debe declararlo) |
 
+- **Medida real con la imagen definitiva (T008, 2026-12-04)**: `healthy` a los **10 s**; con
+  `postgres` parado pasa a `unhealthy` a los **41 s** (no ~25 s: cada intento puede esperar hasta
+  5 s a Hikari, uno cada 10 s y hacen falta 3 fallos seguidos); vuelve a `healthy` 10 s después de
+  arrancar `postgres`.
 - **Decision**: `HEALTHCHECK --interval=10s --timeout=8s --start-period=60s --retries=3 CMD wget -q
   -T 7 -O /dev/null http://127.0.0.1:8080/actuator/health/readiness || exit 1`. Busybox `wget` sale
   con ≠ 0 ante un 503.
@@ -157,6 +161,11 @@ al construir. Lo cubren el arranque del contenedor (`healthy`) y el smoke test (
   21 s. Una primera ejecución de `go-offline` con `-q` se quedó más de 20 min sin salida y hubo que
   pararla; la repetición sin `-q` tardó 44 s. No se reprodujo, pero por eso el paso de CI lleva
   `timeout-minutes` y Maven sin `-q` (R9).
+- **Medida real con el `Dockerfile` definitivo (T007, 2026-12-04)**: build en frío **305 s**, casi
+  todo en `dependency:go-offline` (**236 s**; la caché `--mount=type=cache` de `/root/.m2` empezaba
+  vacía y la descarga de Maven Central fue más lenta que en el prototipo); `package` 46 s; etapa
+  `jre` 10 s. Las reconstrucciones siguientes reutilizan la caché. Imagen: 246 MB de `DISK USAGE`
+  y 141,6 MB de suma de capas, como el prototipo.
 - **Alternatives considered**: copiar el jar construido en el anfitrión (incumple "sin Java ni
   Maven en el anfitrión", SC-001); `spring-boot:build-image` con *buildpacks* (no es un
   `Dockerfile`, que exige `docs/requisitos.md`; imagen mayor y menos control); jar único sin
@@ -215,6 +224,9 @@ URLs sin versión ya sirven la 4.2, por eso se citan las de 4.1):
 - **Comprobado con el prototipo D**: `docker stop` → log `Commencing graceful shutdown. Waiting for
   active requests to complete` → `Graceful shutdown complete` → `No publications outstanding!` →
   cierre de Hikari; salida 143 (SIGTERM recibido por la JVM como PID 1) en 256 ms.
+- **Medida real con la imagen definitiva (T008, 2026-12-04)**: la misma secuencia de logs; `docker
+  stop` en < 1 s y **código de salida 143** (128 + 15, SIGTERM: es la salida normal de la JVM, no un
+  error).
 
 - **Decision**:
   - **No** se añade `server.shutdown` (ya es `graceful`; FR-014 lo pide solo si no lo está). Se
@@ -350,7 +362,8 @@ implementación (no se inventa aquí).
   se añaden la descarga de las tres bases (~420 MB comprimidos: `21-jdk` 230 MB, `21-jdk-alpine`
   188 MB, `alpine` 4 MB) y una CPU más lenta. **Estimación: +1,5 a 3 min por ejecución.** Es una
   estimación, no una medida del CI; se confirma con el primer run del PR y se anota en
-  `docs/demo-local.md`.
+  `docs/demo-local.md`. Ojo: el build en frío real fue de 305 s en local (R3, T007), así que en el
+  *runner* sin caché el paso puede superar los 3 min; el `timeout-minutes: 10` sigue cubriéndolo.
 - **Rationale**: la constitución (Flujo de desarrollo) y `docs/requisitos.md` ya describen el CI
   como "… → build → … → imagen"; hoy el paso no existe. Dentro del job `build` no cambia el nombre
   del check obligatorio del *ruleset*.
