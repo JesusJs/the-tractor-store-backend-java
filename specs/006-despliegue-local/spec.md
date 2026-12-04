@@ -23,6 +23,15 @@
   `127.0.0.1:5271:8080` o `server.port=5271` en el contenedor; lo decide el plan). El smoke test
   usa por defecto `http://localhost:5271`. El origen CORS de la demo es `http://localhost:4200`.
 - Q: ¿Se aceptan el resto de supuestos de la sección Assumptions? → A: Sí.
+- Q: (plan) ¿Añadir `PAYLOAD_TOO_LARGE` y los filtros de `nosniff` y tamaño a `shared` exige ADR?
+  → A: Sí. El principio I prohíbe un código de error fuera del contrato sin una ADR previa (como
+  `NOT_FOUND` y `METHOD_NOT_ALLOWED` en la ADR 0008) y el principio II enumera lo que admite
+  `shared`. Se corrige el supuesto anterior ("no exige ADR"): la ADR 0012 y la constitución 1.4.0
+  van antes del código (tarea T002 del plan).
+- Q: (plan) ¿En qué interfaces se publica la app? → A: En las dos de *loopback*:
+  `127.0.0.1:5271:8080` y `[::1]:5271:8080`, para que `localhost` llegue a la app aunque se
+  resuelva primero a `::1`. FR-009 y AS2.3 pasan a "solo interfaces de *loopback* (127.0.0.1 y
+  ::1)".
 
 ## Contexto *(spec técnica)*
 
@@ -103,7 +112,8 @@ que `docker compose up -d postgres` sigue levantando solo PostgreSQL.
 2. **Given** el flujo `dev`, **When** se ejecuta `docker compose up -d postgres`, **Then** solo
    arranca PostgreSQL, igual que antes de esta spec.
 3. **Given** la demo en marcha, **When** se inspeccionan los puertos publicados, **Then** la
-   aplicación solo escucha en `127.0.0.1:5271` del anfitrión.
+   aplicación solo escucha en las interfaces de *loopback* del anfitrión (`127.0.0.1:5271` y
+   `[::1]:5271`).
 4. **Given** la demo en marcha y el front sin cambios en `http://localhost:4200` (que llama a la
    API en `http://localhost:5271`) con ese origen declarado como permitido, **When** un visitante
    completa un pedido, **Then** llega a la página de
@@ -189,9 +199,10 @@ servidor (sale ≠ 0 diciendo qué paso falló); ejecutar `./mvnw verify` y ver 
 - Puerto de la aplicación ocupado en el anfitrión: el arranque falla de forma visible. El 8080
   no se usa en el anfitrión (lo ocupa Burp Suite en el equipo del autor); la demo publica en 5271
   porque es el puerto que el front tiene fijo.
-- `localhost` resuelto primero a `::1` mientras la app solo escucha en `127.0.0.1`: el front y el
-  smoke test llaman a `http://localhost:5271`; el plan comprueba que navegador y `curl` llegan a
-  la app (recurren a IPv4) y, si no, lo resuelve sin cambiar el front.
+- `localhost` resuelto primero a `::1`: el front y el smoke test llaman a
+  `http://localhost:5271`; la app se publica también en `[::1]:5271`, así que llegan sin depender
+  de que el cliente recurra a IPv4 (Clarifications, sesión del plan). En un anfitrión sin IPv6 en
+  *loopback* ese mapeo impide arrancar el contenedor; la demo lo documenta.
 - Arranque de `app` antes de que `postgres` acepte conexiones: no ocurre porque espera a su
   *healthcheck*; si la BD cae después, *readiness* pasa a `DOWN` y el contenedor a `unhealthy`.
 - Imagen construida sin herramientas HTTP en la base: el `HEALTHCHECK` no puede depender de una
@@ -231,10 +242,10 @@ servidor (sale ≠ 0 diciendo qué paso falló); ejecutar `./mvnw verify` y ver 
 - **FR-008**: `app` MUST correr con el perfil Spring `prod` y toda su configuración por variables
   de entorno (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `CORS_ALLOWED_ORIGINS`…), con los valores
   públicos de `.env.example` como valores por defecto; MUST NOT añadirse secretos al repositorio.
-- **FR-009**: `app` MUST publicarse solo en `127.0.0.1:5271` del anfitrión, el puerto que el
-  front tiene fijo (mapeo de puertos o `server.port` en el contenedor: lo decide el plan). El documento de la demo MUST
-  dejar escrito que `forward-headers-strategy: framework` sin proxy delante solo es aceptable por
-  ese motivo.
+- **FR-009**: `app` MUST publicarse solo en interfaces de *loopback* del anfitrión (`127.0.0.1`
+  y `::1`), en el puerto 5271 que el front tiene fijo (mapeo de puertos; decidido en el plan). El
+  documento de la demo MUST dejar escrito que `forward-headers-strategy: framework` sin proxy
+  delante solo es aceptable por ese motivo.
 - **FR-010**: `CORS_ALLOWED_ORIGINS` de la demo MUST valer por defecto `http://localhost:4200`, el
   origen exacto del front (sin comodines).
 - **FR-011**: La cookie `ts_session` MUST mantener la configuración de `prod` (`Secure`). Solo si
@@ -329,12 +340,12 @@ servidor (sale ≠ 0 diciendo qué paso falló); ejecutar `./mvnw verify` y ver 
 - 64 KB = 65 536 bytes; un cuerpo de exactamente ese tamaño se acepta y uno de 65 537 se rechaza.
 - El límite de cuerpo aplica a toda petición con cuerpo, sea cual sea el método o la ruta.
 - `PAYLOAD_TOO_LARGE` lo decidió el dueño del proyecto; añadir una fila de error no cambia ninguno
-  de los 9 endpoints ni afecta al front (convierte cualquier error en uno genérico), así que no se
-  considera cambio de contrato que exija ADR.
+  de los 9 endpoints ni afecta al front (convierte cualquier error en uno genérico). **Corregido en
+  el plan**: sí exige ADR (principio I); la registra la ADR 0012 antes del código (Clarifications).
 - El origen del front en la demo es `http://localhost:4200` (shell de Nx; confirmado en la
   sesión 2026-12-03); si cambia, basta con `CORS_ALLOWED_ORIGINS` sin tocar ficheros versionados.
-- La API de la demo está en `127.0.0.1:5271`, el puerto fijo del front (`tokens.ts`); coincide
-  con el `BASE_URL` por defecto del smoke test (`http://localhost:5271`).
+- La API de la demo está en `127.0.0.1:5271` y `[::1]:5271`, el puerto fijo del front
+  (`tokens.ts`); coincide con el `BASE_URL` por defecto del smoke test (`http://localhost:5271`).
 - La demo comparte con el flujo `dev` el servicio `postgres` y su volumen, de modo que
   `scripts/reset-demo-stock.sh` restaura también el stock de la demo.
 - Front (`localhost:4200`) y API (`localhost:5271`) son el mismo *site* (`localhost`), así que
