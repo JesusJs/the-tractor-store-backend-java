@@ -110,7 +110,9 @@ Con la demo en marcha:
 docker compose stop postgres
 ```
 
-Esperado: tras ~30 s, `docker compose --profile demo ps` muestra `app` `(unhealthy)`. Al arrancar
+Esperado: tras ~40–50 s, `docker compose --profile demo ps` muestra `app` `(unhealthy)`
+(3 reintentos × (10 s de intervalo + hasta 7 s de *timeout* del `HEALTHCHECK`); medido en
+T012: 46 s). Al arrancar
 de nuevo `postgres` (`docker compose start postgres`), `app` vuelve a `(healthy)`.
 
 Para el apagado ordenado, confirma un pedido (§4 o §5) e inmediatamente:

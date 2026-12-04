@@ -125,8 +125,8 @@ y `RequestLimitsIT` en verde; comprobación manual del quickstart §7.
 
 ### Tests for User Story 3 (primero, en rojo)
 
-- [ ] T014 [P] [US3] Crear `test/shared/infrastructure/web/SecurityHeadersFilterTest.java` (sin Spring, `MockHttpServletRequest`/`MockHttpServletResponse`/`MockFilterChain`, AssertJ): (1) tras `doFilter` la respuesta lleva `X-Content-Type-Options: nosniff`; (2) la cabecera ya está puesta **cuando** la cadena se ejecuta (una cadena que comprueba la cabecera dentro); (3) también si la cadena llama a `sendError(500)`. Debe fallar por no existir la clase
-- [ ] T015 [P] [US3] Crear `test/shared/infrastructure/web/RequestBodyLimitFilterTest.java` (sin Spring; `JsonMapper` de Jackson 3, `tools.jackson.databind.json.JsonMapper`; MDC con `TraceIdFilter.MDC_KEY` = `"abc123"` y respuesta con `X-Trace-Id: abc123`, como haría `TraceIdFilter`). Casos (data-model §4):
+- [X] T014 [P] [US3] Crear `test/shared/infrastructure/web/SecurityHeadersFilterTest.java` (sin Spring, `MockHttpServletRequest`/`MockHttpServletResponse`/`MockFilterChain`, AssertJ): (1) tras `doFilter` la respuesta lleva `X-Content-Type-Options: nosniff`; (2) la cabecera ya está puesta **cuando** la cadena se ejecuta (una cadena que comprueba la cabecera dentro); (3) también si la cadena llama a `sendError(500)`. Debe fallar por no existir la clase
+- [X] T015 [P] [US3] Crear `test/shared/infrastructure/web/RequestBodyLimitFilterTest.java` (sin Spring; `JsonMapper` de Jackson 3, `tools.jackson.databind.json.JsonMapper`; MDC con `TraceIdFilter.MDC_KEY` = `"abc123"` y respuesta con `X-Trace-Id: abc123`, como haría `TraceIdFilter`). Casos (data-model §4):
   1. `Content-Length` 65 536 → la cadena recibe **la misma** petición y el cuerpo no se ha leído.
   2. `Content-Length` 65 537 → 413, `Content-Type: application/json`, `Connection: close`, cuerpo `{"code":"PAYLOAD_TOO_LARGE","message":"Payload too large","traceId":"abc123"}` sin `details`, cadena **no** invocada y cuerpo no leído.
   3. `GET` con `Content-Length` 102 400 → 413.
@@ -135,7 +135,7 @@ y `RequestLimitsIT` en verde; comprobación manual del quickstart §7.
   6. Sin cuerpo (sin `Content-Length` ni `Transfer-Encoding`) → la misma petición pasa intacta.
 
   Debe fallar por no existir la clase.
-- [ ] T016 [US3] Crear `test/shared/infrastructure/web/RequestLimitsIT.java` con el patrón de `CorsIT` (`@SpringBootTest(webEnvironment = RANDOM_PORT)`, `@Import(TestcontainersConfiguration.class)`, `@ActiveProfiles({"test", "dev"})`, `@LocalServerPort`). Usa `java.net.http.HttpClient` contra el Tomcat real: `BodyPublishers.ofByteArray` envía `Content-Length` y `BodyPublishers.ofInputStream` envía *chunked*. Casos (research R9, contracts/error-413.md):
+- [X] T016 [US3] Crear `test/shared/infrastructure/web/RequestLimitsIT.java` con el patrón de `CorsIT` (`@SpringBootTest(webEnvironment = RANDOM_PORT)`, `@Import(TestcontainersConfiguration.class)`, `@ActiveProfiles({"test", "dev"})`, `@LocalServerPort`). Usa `java.net.http.HttpClient` contra el Tomcat real: `BodyPublishers.ofByteArray` envía `Content-Length` y `BodyPublishers.ofInputStream` envía *chunked*. Casos (research R9, contracts/error-413.md):
   1. `nosniff` en `GET /api/v1/catalog/stores` (200), en `GET /api/v1/catalog/products/XX-99` (404 del contrato) y en `GET /actuator/health/readiness`.
   2. `POST /api/v1/orders` con `{}` relleno de espacios hasta 65 536 bytes exactos → status ≠ 413.
   3. 65 537 bytes con `Content-Length` → 413, `code` `PAYLOAD_TOO_LARGE`, sin `details`, `traceId` = cabecera `X-Trace-Id`, `nosniff` presente.
@@ -148,8 +148,8 @@ y `RequestLimitsIT` en verde; comprobación manual del quickstart §7.
 
 ### Implementation for User Story 3
 
-- [ ] T017 [P] [US3] Crear `main/shared/infrastructure/web/SecurityHeadersFilter.java`: `@Component`, `@Order(Ordered.HIGHEST_PRECEDENCE + 1)`, `extends OncePerRequestFilter`, constantes `HEADER = "X-Content-Type-Options"` y `VALUE = "nosniff"`, `response.setHeader(...)` **antes** de `chain.doFilter` (FR-015, research R8). Javadoc en inglés con el estilo de `TraceIdFilter` que cite FR-015 y ADR 0012. Pasa T014
-- [ ] T018 [P] [US3] Crear `main/shared/infrastructure/web/RequestBodyLimitFilter.java` (FR-016, research R7):
+- [X] T017 [P] [US3] Crear `main/shared/infrastructure/web/SecurityHeadersFilter.java`: `@Component`, `@Order(Ordered.HIGHEST_PRECEDENCE + 1)`, `extends OncePerRequestFilter`, constantes `HEADER = "X-Content-Type-Options"` y `VALUE = "nosniff"`, `response.setHeader(...)` **antes** de `chain.doFilter` (FR-015, research R8). Javadoc en inglés con el estilo de `TraceIdFilter` que cite FR-015 y ADR 0012. Pasa T014
+- [X] T018 [P] [US3] Crear `main/shared/infrastructure/web/RequestBodyLimitFilter.java` (FR-016, research R7):
   - Clase: `@Component`, `@Order(Ordered.HIGHEST_PRECEDENCE + 2)`, `extends OncePerRequestFilter`, `public static final int MAX_BODY_BYTES = 65_536`. Recibe el `JsonMapper` de Spring por constructor.
   - `Content-Length` conocido y mayor que el límite → 413 sin leer el cuerpo.
   - `Content-Length` conocido y dentro del límite → `chain.doFilter` con la misma petición.
@@ -159,8 +159,8 @@ y `RequestLimitsIT` en verde; comprobación manual del quickstart §7.
   - Javadoc en inglés: cita FR-016, ADR 0012 y que el filtro corre antes que CORS (MVC).
 
   Pasa T015 y, con T017, T016
-- [ ] T019 [US3] Actualizar el javadoc de `main/shared/package-info.java` para que incluya las cabeceras de seguridad y el límite de cuerpo y cite la ADR 0012 junto a 0009 y 0011
-- [ ] T020 [US3] `./mvnw test` (incluye `ModularityTests` y `HexagonalArchitectureTests`) y `./mvnw verify` en verde. Comprobación manual del quickstart §7 (`curl` *chunked* de 70 000 bytes contra la demo → `HTTP/1.1 413` con `nosniff` y `PAYLOAD_TOO_LARGE`) tras reconstruir la imagen con `docker compose --profile demo up -d --build`
+- [X] T019 [US3] Actualizar el javadoc de `main/shared/package-info.java` para que incluya las cabeceras de seguridad y el límite de cuerpo y cite la ADR 0012 junto a 0009 y 0011
+- [X] T020 [US3] `./mvnw test` (incluye `ModularityTests` y `HexagonalArchitectureTests`) y `./mvnw verify` en verde. Comprobación manual del quickstart §7 (`curl` *chunked* de 70 000 bytes contra la demo → `HTTP/1.1 413` con `nosniff` y `PAYLOAD_TOO_LARGE`) tras reconstruir la imagen con `docker compose --profile demo up -d --build`
 
 **Checkpoint**: P3 completa y probada con Tomcat real.
 
