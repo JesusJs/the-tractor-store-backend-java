@@ -1,0 +1,7 @@
+# Allowlist: ignore everything and re-include only what the image build needs, so no .env,
+# target/, .git/ or newly added file can ever reach the build context.
+*
+!mvnw
+!.mvn/
+!pom.xml
+!src/main/

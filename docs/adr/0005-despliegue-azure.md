@@ -20,3 +20,11 @@ Objetivo personal: rol DevOps/Cloud en Azure. La guía (C5) sugiere Fly.io/Rende
 - Positivas: práctica real de IaC y CI/CD en Azure; URL HTTPS gratis.
 - Negativas: coste de PostgreSQL Flexible (apagar o destruir tras la demo); arranque en frío si escala a 0.
 - Verificación: smoke test `GET /actuator/health` tras cada deploy.
+
+## Actualización 2026-12-04 (constitución 1.4.1, review 006 #7)
+La Gobernanza de la constitución exige que **toda** enmienda, también un PATCH, quede registrada con una ADR. Esta sección registra la 1.4.1, que solo cambia fechas, sin cambio de alcance: la presentación y el cierre del principio VII pasan del 2026-12-03 al **2026-12-10**.
+- **Origen.** Es una replanificación del autor del 2026-12-04, consecuencia del plan B de esta ADR. Las fechas propuestas siguen sujetas a confirmación con el mentor, que no ha fijado ninguna.
+- **Decisiones del mentor en las que se apoya:**
+  - [Issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8#issuecomment-7393819600): el plan B (Docker + compose, demo local) basta por ahora y cuenta para B12. La URL pública (C5) solo se consigue con un proveedor como Azure, y es requisito del «Aprobado». El despliegue en Azure Container Apps de esta ADR pasa a la spec 007\* `despliegue-azure`, sin fecha comprometida. La 006\* `despliegue-local` es la demo de la presentación.
+  - [Issue #7](https://github.com/JesusJs/the-tractor-store-backend-java/issues/7#issuecomment-7393819217): la 005\* `carrito-servidor` es solo backend. Su fecha pasa al 2026-12-08, también sujeta a confirmación.
+- **Dónde se aplica:** la constitución 1.4.1 (principio VII), `CLAUDE.md` y `docs/backlog.md`.

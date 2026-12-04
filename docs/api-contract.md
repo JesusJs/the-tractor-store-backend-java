@@ -20,10 +20,12 @@ Todas las secciones están confirmadas contra el front (`shared-catalog`, `mfe-c
 | 405 | `METHOD_NOT_ALLOWED` (método no soportado) |
 | 406, 415… | `MALFORMED_REQUEST` (otros errores de cliente de Spring MVC, con su status; review 002 #1) |
 | 409 | `OUT_OF_STOCK`, `CART_EMPTY` |
+| 413 | `PAYLOAD_TOO_LARGE` (cuerpo > 65 536 bytes, con `Content-Length` o por trozos; se responde antes de MVC y de CORS; [ADR 0012](adr/0012-limite-cuerpo-nosniff-payload-too-large.md)) |
 | 500 | `INTERNAL_ERROR` (mensaje `Unexpected error`, sin stacktrace, clases ni SQL) |
 
 - `details` solo aparece cuando aporta información (validación); si no, la clave no se envía.
 - `NOT_FOUND` y `METHOD_NOT_ALLOWED` se añadieron en la [ADR 0008](adr/0008-contrato-catalogo-segun-front.md).
+- `PAYLOAD_TOO_LARGE` se añadió en la [ADR 0012](adr/0012-limite-cuerpo-nosniff-payload-too-large.md); se responde antes de CORS, así que un `Origin` no permitido con un cuerpo > 64 KB recibe 413, no 403.
 - `traceId` también va en la cabecera `X-Trace-Id` de **toda** respuesta (éxito o error). Si el front envía un `X-Trace-Id` válido (`^[A-Za-z0-9._-]{1,64}$`) se respeta; si no, se genera uno (32 hex).
 - Excepción conocida: un `Origin` no permitido por CORS recibe el 403 estándar de Spring (`Invalid CORS request`), fuera de este formato (ADR 0008).
 
@@ -52,7 +54,7 @@ Sin sesión. El front muestra "Out of stock" si `stock === 0`.
 |---|---|---|---|
 | GET | `/api/v1/cart` | — | 200 `Cart` **siempre vacío**; crea `ts_session` si falta o no es un UUID válido |
 
-El front solo lo llama para que el backend fije la cookie (`responseType: 'text'`, ignora cuerpo y errores). `GET /cart/mini`, `POST /cart/items` y `DELETE /cart/items/{sku}` se retiraron del contrato de forma temporal (ADR 0011): vuelven con la spec 005\* `carrito-servidor` (2026-12-01).
+El front solo lo llama para que el backend fije la cookie (`responseType: 'text'`, ignora cuerpo y errores). `GET /cart/mini`, `POST /cart/items` y `DELETE /cart/items/{sku}` se retiraron del contrato de forma temporal (ADR 0011): vuelven con la spec 005\* `carrito-servidor` (2026-12-08, sujeta a confirmación con el mentor).
 
 ### Order (cookie `ts_session`)
 | Método | Ruta | Cuerpo | Respuesta |

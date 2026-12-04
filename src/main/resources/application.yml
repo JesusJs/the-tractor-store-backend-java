@@ -33,6 +33,16 @@ spring:
       # Incomplete publications are resubmitted on startup (FR-024, research R13). Only safe with a
       # single replica: several replicas would each resubmit them and deliver duplicates.
       republish-outstanding-events-on-restart: true
+  task:
+    execution:
+      shutdown:
+        # The async notifications listener finishes before the JVM exits (FR-013, FR-014).
+        await-termination: true
+        await-termination-period: 10s
+  lifecycle:
+    # server.shutdown is not set: graceful is the default since Boot 3.4
+    # (https://docs.spring.io/spring-boot/4.1/reference/web/graceful-shutdown.html).
+    timeout-per-shutdown-phase: 10s
 
 logging:
   pattern:

@@ -1,8 +1,10 @@
 /**
  * Shared technical module: error hierarchy, trace id, CORS, the anonymous {@code ts_session} cookie
  * session and the technical input validation of every web adapter ({@code
- * JsonCoercionConfiguration}, {@code InputPatterns}) (ADR 0009, ADR 0011). No business logic,
- * entities or tables; it depends on no other module.
+ * JsonCoercionConfiguration}, {@code InputPatterns}), the response security headers ({@code
+ * SecurityHeadersFilter}), the request body size limit ({@code RequestBodyLimitFilter}) and the
+ * startup check of the prod database variables ({@code ProdEnvironmentConfiguration}) (ADR 0009,
+ * ADR 0011, ADR 0012). No business logic, entities or tables; it depends on no other module.
  */
 @ApplicationModule(
     displayName = "Shared",
