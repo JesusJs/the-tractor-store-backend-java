@@ -70,5 +70,5 @@ Fuente versionada: `docs/github/ruleset-main.json`, que MUST coincidir con el ru
 |---|---|
 | Nombre | `SONAR_TOKEN` (ya creado como secreto del repositorio) |
 | Uso | solo `env` del paso "Quality analysis" |
-| Alcance | token personal de `JesusJs` con sus permisos sobre `jesusjs` (FR-015 parcial; migrar a *Scoped Organization Token* en la fila 010) |
+| Alcance | token personal de `JesusJs` con sus permisos sobre `jesusjs` (FR-015 parcial; migrar a *Scoped Organization Token* en la fila 010). **Enmienda (review del PR #14)**: el *Scoped Organization Token* no existe en el plan gratuito; la salida es un usuario técnico con *Execute Analysis* solo en este proyecto (fila 010, issue #15) |
 | Rotación | documentada en `TESTING.md` sin valor |

@@ -1,6 +1,6 @@
 # Contexto de sesión — handoff del backend
 
-Estado a 2026-11-27: **PR #5 fusionado** en `main` el 2026-11-26 (`adf1e00`, aprobado por Oscar) y continuación de la 004 cerrada en el PR #11. Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
+Estado a 2026-12-04: en `main` están fusionados los PR #1 (001), #2 (002), #3 (003), #5 (004), #9 (cierre de la 003, 2026-12-01) y #11 (continuación de la 004, 2026-12-02). Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
 Este documento resume y enlaza; la fuente de verdad sigue siendo la tabla "Fuente de verdad" de `CLAUDE.md`
 (constitución, `docs/api-contract.md`, `docs/backlog.md`, `docs/adr/`, `specs/NNN-*/`).
 
@@ -16,9 +16,9 @@ contrato del front Angular de micro-frontends del Tractor Store, **que no cambia
 |---|---|---|---|
 | 001 `esqueleto-modular` | Proyecto Boot 4.1 + Maven, 5 módulos con capas hexagonales, `Modulith.verify()` + ArchUnit, Spotless, compose con Postgres, Actuator, CI (build + gitleaks) | [#1](https://github.com/JesusJs/the-tractor-store-backend-java/pull/1) | Fusionada 2026-11-19 |
 | 002 `catalogo` (fusiona persistencia, errores y catálogo) | Flyway V2/V3 con el dataset, JPA, Testcontainers, formato de error único + `traceId`, endpoints de catálogo según el front (ADR 0008), módulo técnico `shared` (ADR 0009), fixtures negativos de ArchUnit | [#2](https://github.com/JesusJs/the-tractor-store-backend-java/pull/2) | Fusionada 2026-11-24 |
-| 003 `calidad-sonar` | JaCoCo (unit + IT, 80 % de líneas global), SonarCloud con Quality Gate Sonar way como check obligatorio, `TESTING.md`, Oscar como code owner (ADR 0010) | [#3](https://github.com/JesusJs/the-tractor-store-backend-java/pull/3) | Fusionada 2026-11-25 |
+| 003 `calidad-sonar` | JaCoCo (unit + IT, 80 % de líneas global), SonarCloud con Quality Gate Sonar way como check obligatorio, `TESTING.md`, Oscar como code owner (ADR 0010) | [#3](https://github.com/JesusJs/the-tractor-store-backend-java/pull/3) | Fusionada 2026-11-25; PR de cierre [#9](https://github.com/JesusJs/the-tractor-store-backend-java/pull/9) fusionado 2026-12-01 |
 | 004 `inventario-pedidos` (fusiona inventario, carrito-sesión y pedidos; ADR 0011) | **P1** `GET /inventory/{sku}` y `GET /cart` (crea `ts_session`, carrito vacío: el carrito vive en `localStorage` del front). **P2** `POST /orders` y `GET /orders/{id}` con recibo (IVA 21 % `HALF_UP`), descuento de stock atómico con `UPDATE … WHERE stock >= :qty` y ligado a la sesión. Seed V4, esquema V5 | [#5](https://github.com/JesusJs/the-tractor-store-backend-java/pull/5) | Fusionada 2026-11-26 (aprobada por Oscar); review de Oscar A01–A15 con decisiones en `specs/004-inventario-pedidos/review.md` |
-| Continuación de la 004 (misma spec, rama `004-eventos-pedidos`) | Guardas ArchUnit FR-028..FR-030 con fixtures negativas; **P3** `OrderPlaced` con outbox (`spring-modulith-starter-jpa`, V6 del Event Publication Registry) y listener en `notifications`; pulido (Swagger, quickstart completo, SC-007) | [#11](https://github.com/JesusJs/the-tractor-store-backend-java/pull/11) | Hecha el 2026-11-26 (T055–T078); `/review-spec` hecha (C1–C12, decisiones en `review.md`); review de Oscar K1–K10 y N1–N5 (no bloqueantes en la issue #13); cerrada en el PR #11 |
+| Continuación de la 004 (misma spec, rama `004-eventos-pedidos`) | Guardas ArchUnit FR-028..FR-030 con fixtures negativas; **P3** `OrderPlaced` con outbox (`spring-modulith-starter-jpa`, V6 del Event Publication Registry) y listener en `notifications`; pulido (Swagger, quickstart completo, SC-007) | [#11](https://github.com/JesusJs/the-tractor-store-backend-java/pull/11) | Fusionada 2026-12-02 (T055–T078 hechas el 2026-11-26); `/review-spec` hecha (C1–C12, decisiones en `review.md`); review de Oscar K1–K10 y N1–N5 (no bloqueantes en la issue #13) |
 
 El PR #4 (`tmp/sc-002-quality-gate`) fue una prueba desechable del Quality Gate de la 003: está cerrado a propósito.
 
@@ -35,32 +35,36 @@ Modulith 2.1.1). Las migraciones aplicadas no se editan nunca: siempre una nueva
 
 Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mentor; demo y cierre el **2026-12-03**.
 
-1. **PR corto de cierre de la 003** (review del PR #5, A10): cerrado en el PR #9 (rama
-   `003-cierre-salvaguardas`; puntos 2 y 4–7 de la aprobación del PR #3, `diff` vacío del ruleset); el hilo C17 del
-   PR #3 está resuelto.
-2. **Continuación de la 004** (rama `004-eventos-pedidos`): cerrada en el PR #11. Fases 5–7 hechas el 2026-11-26
-   (T055–T078); `/review-spec` C1–C12 con decisiones en `review.md`. Los no bloqueantes de la review del mentor
-   (K2–K10, N3–N5) siguen en la issue #13.
-3. **005\* `carrito-servidor`** (2026-12-01; A01): los 4 endpoints de la guía con `ts_session`, precio real de la
+1. **Issues `mentor-condition` abiertas** (compromisos con fecha con el mentor):
+   - [#15](https://github.com/JesusJs/the-tractor-store-backend-java/issues/15) (prioridad **alta**, 2026-12-26):
+     migrar `SONAR_TOKEN` del token personal (caduca el 2027-01-02) a un usuario técnico con *Execute Analysis*
+     solo en este proyecto, en Actions y en Dependabot. Hasta entonces los PR de Dependabot no pasan el análisis
+     (`TESTING.md` §Acciones de CI fijadas por SHA).
+   - [#12](https://github.com/JesusJs/the-tractor-store-backend-java/issues/12) (2026-12-03, sujeta a
+     confirmación): no bloqueantes de la review del PR #9 (S1, J2, J6, J9–J11, J13–J15, regla de estados
+     efímeros), una casilla por punto.
+   - [#13](https://github.com/JesusJs/the-tractor-store-backend-java/issues/13) (2026-12-03, sujeta a
+     confirmación): no bloqueantes de la review del PR #11 (K2–K10, N3–N5).
+2. **005\* `carrito-servidor`** (2026-12-01; A01): los 4 endpoints de la guía con `ts_session`, precio real de la
    variante y stock, y `CartService` del front consumiéndolos
    ([issue del front](https://github.com/JesusJs/the-tractore-store/issues/1)). Hasta entonces, en la demo solo
    SKUs con el precio "desde" (`specs/004-inventario-pedidos/quickstart.md` §5.1).
-4. **006\* `despliegue-azure-esqueleto`** (2026-12-02): Dockerfile multi-stage no-root, Terraform, GitHub Actions con
+3. **006\* `despliegue-azure-esqueleto`** (2026-12-02): Dockerfile multi-stage no-root, Terraform, GitHub Actions con
    OIDC, mismo origen para front y API (o `SameSite=None; Secure` + CORS), límites de frecuencia y de cuerpo
    (64 KB) en el ingress y `nosniff` (A04). **Plan B**: demo local con `docker compose`.
-5. **Issues del front** (repo del front):
+4. **Issues del front** (repo del front):
    - El botón "Add to cart" sigue activo con "Out of stock": en
      `packages/mfe-decide/src/app/remote-entry/entry.component.html` el `[disabled]` solo mira
      `isAddingToCart() || !selectedVariant()`, no `isOutOfStock`.
    - Ante un 409 (`OUT_OF_STOCK`) el usuario ve un error genérico: `http-error.interceptor.ts` convierte cualquier
      error HTTP en `Server error code …` y descarta el código del contrato.
    - Sonar con cobertura en el front: el repo del front no tiene configuración de Sonar.
-6. **009 y fila 010 `entrega-final`** (009 por replanificar con el mentor; 010: C10 el 2026-12-03 y el resto el 2026-12-10,
-   sujetas a confirmación; recortables salvo C10): CD con smoke test, logs JSON en
-   prod, README/DEPLOYMENT.md, `actions/*` por SHA + Dependabot, `SONAR_TOKEN` a *Scoped Organization Token*, Σ
+5. **009 y fila 010 `entrega-final`** (009 por replanificar con el mentor; 010: C10 hecho en el PR #14 y el resto el
+   2026-12-10, sujeto a confirmación; recortable): CD con smoke test, logs JSON en
+   prod, README/DEPLOYMENT.md, `SONAR_TOKEN` a un usuario técnico (issue #15, 2026-12-26), Σ
    cantidad por SKU y prefijo `__Host-`.
 
-Orden de recorte si falta tiempo (backlog): 009 (dejar un E2E), 010 (CD manual; C10 no se recorta).
+Orden de recorte si falta tiempo (backlog): 009 (dejar un E2E), 010 (CD manual).
 
 ## 5. Arrancar en local
 
@@ -129,5 +133,7 @@ Una funcionalidad = una spec = una rama `NNN-nombre` = un PR.
 - Conventional commits en inglés, sin `Co-Authored-By` ni firmas de herramientas; documentación en español.
 - **Un comando de barra por mensaje** al trabajar con Claude Code (`/speckit-*`, `/review-spec`, `/pr`,
   `/log-practica`…): encadenar varios en un mismo mensaje mezcla sus pasos.
-- Sin secretos en el repo: configuración por variables de entorno; `SONAR_TOKEN` solo como secreto de Actions;
-  gitleaks corre en CI.
+- Sin secretos en el repo: configuración por variables de entorno; `SONAR_TOKEN` solo como secreto de Actions
+  (`TESTING.md` §Operación de `SONAR_TOKEN`), nunca de Dependabot mientras sea personal: hasta tener el token
+  del usuario técnico, los PR de Dependabot no pasan el análisis y cada actualización se aplica a mano en una
+  rama propia tras revisarla; gitleaks corre en CI.
