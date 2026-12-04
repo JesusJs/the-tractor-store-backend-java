@@ -87,21 +87,23 @@ desactivan reglas globalmente sin documentarlo aquí.
 - Para fijar a mano una acción nueva, resuelve el SHA del último *patch* del major:
   `gh api repos/<owner>/<repo>/git/ref/tags/<tag> --jq '.object'`; si `type` es `tag` (tag anotado),
   sigue con `gh api repos/<owner>/<repo>/git/tags/<sha> --jq '.object'` hasta llegar a un `commit`.
-- Los PRs de Dependabot no reciben los secretos de Actions sino los de Dependabot: sin un `SONAR_TOKEN`
-  en *Settings → Secrets → Dependabot*, su *Quality analysis* falla (403) y el merge queda bloqueado.
+- Los PRs de Dependabot no reciben los secretos de Actions sino los de Dependabot: por eso `SONAR_TOKEN`
+  está en los dos (*Settings → Secrets → Actions* y *→ Dependabot*; ver §Operación de `SONAR_TOKEN`).
 
 ## Operación de `SONAR_TOKEN`
 
-- Token actual: **token personal** de `JesusJs` (*My Account → Security → Personal Tokens*), creado el
-  2026-11-23, con los permisos de ese usuario sobre la organización `jesusjs`. **Caduca el 2027-02-20**:
-  no hace falta rotarlo antes del cierre (1-3 dic); rótalo antes del **2027-02-13**. Pasar a un
-  *Scoped Organization Token* (no ligado a un usuario) queda diferido a la fila 010 del backlog (FR-015
-  parcial).
+- Token actual: `ci-tractor-store-backend-java-2026-12`, **token personal** de `JesusJs` (*My Account →
+  Access tokens → Personal Tokens*), creado el 2026-12-03, con los permisos de ese usuario sobre la
+  organización `jesusjs`. **Caduca el 2027-01-02**: rótalo antes del **2026-12-26** (una semana antes).
+  Guardado como secreto `SONAR_TOKEN` de Actions y de Dependabot; los tokens anteriores están revocados.
+- Transición documentada (R06): rotación urgente por exposición del token anterior; no se comprobó si el
+  plan de `jesusjs` ofrece *Scoped Organization Tokens*. Pasar a uno (no ligado a un usuario) sigue
+  diferido a la fila 010 del backlog (N01, FR-015 parcial).
 - Rotación: el objetivo es un **Scoped Organization Token** de la organización `jesusjs`, no ligado a un
   usuario y con el mínimo permiso que ofrezca SonarCloud (análisis del proyecto) (FR-015, fila 010 del backlog). Un
   token personal (*My Account → Security*) solo se admite como transición documentada aquí, con su
-  motivo y su fecha (review del PR #9, R06). Crea el token nuevo con caducidad (anota la fecha aquí); después `gh secret set SONAR_TOKEN` (pide el valor por consola, nunca en la línea de comandos)
-  y revoca el anterior. Nunca se escribe el valor en el repo, en `-D` ni en logs.
+  motivo y su fecha (review del PR #9, R06). Crea el token nuevo con caducidad (anota la fecha aquí); después `gh secret set SONAR_TOKEN` y `gh secret set SONAR_TOKEN --app dependabot` (piden el valor
+  por consola, nunca en la línea de comandos ni en un chat) y revoca el anterior. Nunca se escribe el valor en el repo, en `-D` ni en logs.
 - Token caducado, inválido o ausente → **Quality analysis** rojo (403) y merge bloqueado: rótalo.
 - SonarCloud caído → el dueño comenta la causa en el PR y **espera la aprobación explícita de Oscar en el
   PR** antes de tocar nada; con ella quita temporalmente el check del ruleset, fusiona y lo restaura (`docs/github/ruleset-main.json` sigue reflejando el estado normal). Después comprueba que

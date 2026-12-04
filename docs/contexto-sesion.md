@@ -129,5 +129,5 @@ Una funcionalidad = una spec = una rama `NNN-nombre` = un PR.
 - Conventional commits en inglés, sin `Co-Authored-By` ni firmas de herramientas; documentación en español.
 - **Un comando de barra por mensaje** al trabajar con Claude Code (`/speckit-*`, `/review-spec`, `/pr`,
   `/log-practica`…): encadenar varios en un mismo mensaje mezcla sus pasos.
-- Sin secretos en el repo: configuración por variables de entorno; `SONAR_TOKEN` solo como secreto de Actions;
-  gitleaks corre en CI.
+- Sin secretos en el repo: configuración por variables de entorno; `SONAR_TOKEN` solo como secreto de Actions
+  y de Dependabot (`TESTING.md` §Operación de `SONAR_TOKEN`); gitleaks corre en CI.
