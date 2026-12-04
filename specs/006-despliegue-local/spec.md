@@ -33,6 +33,16 @@
   resuelva primero a `::1`. FR-009 y AS2.3 pasan a "solo interfaces de *loopback* (127.0.0.1 y
   ::1)".
 
+### Session 2026-12-04
+
+- Q: ¿Qué decidió el mentor en la issue #8 sobre el plan B? → A: ([comentario del 2026-12-03](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8#issuecomment-7393819600))
+  El plan B (Docker + compose, demo local) basta por ahora y cuenta para B12. C05 (despliegue del
+  back con URL pública en un proveedor) solo es requisito del «Aprobado», no del «Aprobado con
+  condiciones». FR-024 deja de ser temporal: la fila de `docs/requisitos.md` registra la decisión
+  del mentor con el enlace. La fila 007\* `despliegue-azure` de `docs/backlog.md` queda
+  condicionada a ir a por el «Aprobado», **sin fecha comprometida** (sustituye a la fecha
+  provisional 2026-12-15 de FR-023 y SC-006).
+
 ## Contexto *(spec técnica)*
 
 Es una spec de entrega y operación: sus "usuarios" son el evaluador de la demo y el equipo. Por eso
@@ -293,7 +303,8 @@ servidor (sale ≠ 0 diciendo qué paso falló); ejecutar `./mvnw verify` y ver 
   ACR, Container Apps, PostgreSQL Flexible, Log Analytics, OIDC, URL pública, CD con smoke test en
   Azure, límite de frecuencia de `POST /orders`, comprobación de alcance solo por el *ingress*
   (anotada en la ADR 0005, review 001 #20) y mismo origen o `SameSite=None; Secure` (A04); con
-  fecha provisional **2026-12-15, sujeta a la respuesta del mentor en la issue #8**, y actualizar
+  la condición de ir a por el «Aprobado» y sin fecha comprometida (Clarifications 2026-12-04; antes,
+  fecha provisional 2026-12-15), y actualizar
   la nota del asterisco (009 y 010 pasarían a 008\* y 009\*).
 - **FR-024**: La desviación de `docs/requisitos.md` ("CD: push a main → deploy → smoke test") y de
   la fecha de la fila 006\* MUST registrarse en `docs/requisitos.md`, antes de tocar código, como
@@ -329,7 +340,7 @@ servidor (sale ≠ 0 diciendo qué paso falló); ejecutar `./mvnw verify` y ver 
   `http://localhost:5271`) llega a la página de gracias (o, si falló, el override de la demo
   está justificado con el fallo citado).
 - **SC-006**: `docs/backlog.md` muestra la fila 006\* actualizada y la fila 007\*
-  `despliegue-azure` con fecha provisional 2026-12-15.
+  `despliegue-azure` condicionada a ir a por el «Aprobado», sin fecha comprometida.
 - **SC-007**: `gitleaks` y el Quality Gate del PR en verde; ningún secreto nuevo en el repositorio
   ni en la imagen.
 - **SC-008**: `docker compose up -d postgres` sigue arrancando solo PostgreSQL (flujo `dev` sin

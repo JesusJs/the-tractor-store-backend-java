@@ -224,11 +224,11 @@ el paso **Image** del CI en verde en el PR.
     - Comprobación de alcance solo por el *ingress*, anotada en la ADR 0005 (review 001 #20).
     - Mismo origen o `SameSite=None; Secure` (A04).
     - `republish-outstanding-events-on-restart` con varias réplicas (R13 de la 004).
-    - Fecha provisional **2026-12-15, sujeta a la respuesta del mentor en la issue #8**.
+    - Sin fecha comprometida: condicionada a ir a por el «Aprobado» (decisión del mentor en la issue #8; spec, Clarifications 2026-12-04).
   - Nota del asterisco: 009 y 010 pasarían a 008\* y 009\*.
   - En la fila 010, añadir Dependabot `docker` para los *digests* del `Dockerfile` (plan, Riesgos).
   - Actualizar la línea "Imprescindible para la demo" con el nombre nuevo de la 006\*.
-- [ ] T027 [P] Revisar que `docs/requisitos.md` (T001) y `docs/backlog.md` (T026) no se contradicen. La fecha 2026-12-15 y la referencia a la issue #8 deben coincidir en ambos.
+- [ ] T027 [P] Revisar que `docs/requisitos.md` (T001) y `docs/backlog.md` (T026) no se contradicen. La decisión del mentor (enlace al comentario de la issue #8) y la condición de la 007\* («Aprobado», sin fecha) deben coincidir en ambos.
 - [ ] T028 Crear `docs/demo-local.md` (FR-025, español). Contenido:
   - Requisitos: Docker y Compose v2, `curl` y `jq`.
   - Cómo arrancar: `docker compose --profile demo up -d --build`, con `DB_PORT` si el 5432 está ocupado.
