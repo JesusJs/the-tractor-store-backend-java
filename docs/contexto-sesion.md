@@ -57,7 +57,7 @@ Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mento
    - Sonar con cobertura en el front: el repo del front no tiene configuración de Sonar.
 6. **009 y fila 010 `entrega-final`** (009 por replanificar con el mentor; 010: C10 hecho en el PR #14 y el resto el
    2026-12-10, sujeto a confirmación; recortable): CD con smoke test, logs JSON en
-   prod, README/DEPLOYMENT.md, `SONAR_TOKEN` a *Scoped Organization Token*, Σ
+   prod, README/DEPLOYMENT.md, `SONAR_TOKEN` a un usuario técnico (issue #15, 2026-12-26), Σ
    cantidad por SKU y prefijo `__Host-`.
 
 Orden de recorte si falta tiempo (backlog): 009 (dejar un E2E), 010 (CD manual).
@@ -130,4 +130,6 @@ Una funcionalidad = una spec = una rama `NNN-nombre` = un PR.
 - **Un comando de barra por mensaje** al trabajar con Claude Code (`/speckit-*`, `/review-spec`, `/pr`,
   `/log-practica`…): encadenar varios en un mismo mensaje mezcla sus pasos.
 - Sin secretos en el repo: configuración por variables de entorno; `SONAR_TOKEN` solo como secreto de Actions
-  y de Dependabot (`TESTING.md` §Operación de `SONAR_TOKEN`); gitleaks corre en CI.
+  (`TESTING.md` §Operación de `SONAR_TOKEN`), nunca de Dependabot mientras sea personal: hasta tener el token
+  del usuario técnico, los PR de Dependabot no pasan el análisis y cada actualización se aplica a mano en una
+  rama propia tras revisarla; gitleaks corre en CI.

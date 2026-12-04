@@ -82,28 +82,38 @@ desactivan reglas globalmente sin documentarlo aquí.
   no. Comprobación: `grep -nE 'uses: [^ ]+@v[0-9]' .github/workflows/*.yml` no devuelve nada.
 - Las actualizaciones las propone **Dependabot** (`.github/dependabot.yml`): cada semana abre un PR para
   `github-actions` (cambia el SHA y el comentario a la vez) y otro para `maven`; las subidas *minor* y
-  *patch* van agrupadas en un solo PR por ecosistema y las *major* en PRs separados. Se revisan y
-  fusionan como cualquier otro PR (CI y Quality Gate en verde).
+  *patch* van agrupadas en un solo PR por ecosistema y las *major* en PRs separados.
+- **Hoy los PR de Dependabot no pasan el análisis**: no reciben los secretos de Actions sino los de
+  Dependabot (*Settings → Secrets and variables → Dependabot*), y `SONAR_TOKEN` **no** se guarda ahí porque
+  es un token personal y el CI de esos PR ejecuta código nuevo sin revisar (review del PR #14). Sin él,
+  *Quality analysis* falla y el check `SonarCloud Code Analysis` no aparece: el PR queda en rojo y no se
+  fusiona. Mientras tanto, cada actualización se revisa y se aplica **a mano en una rama propia**, con su PR
+  normal. Salida: el token del usuario técnico de la fila 010, que sí podrá ir a Dependabot.
+- Una subida *major* de algo de la lista de versiones de la constitución (§Restricciones técnicas) necesita ADR antes de
+  fusionarse, aunque la proponga Dependabot.
 - Para fijar a mano una acción nueva, resuelve el SHA del último *patch* del major:
   `gh api repos/<owner>/<repo>/git/ref/tags/<tag> --jq '.object'`; si `type` es `tag` (tag anotado),
   sigue con `gh api repos/<owner>/<repo>/git/tags/<sha> --jq '.object'` hasta llegar a un `commit`.
-- Los PRs de Dependabot no reciben los secretos de Actions sino los de Dependabot: por eso `SONAR_TOKEN`
-  está en los dos (*Settings → Secrets → Actions* y *→ Dependabot*; ver §Operación de `SONAR_TOKEN`).
 
 ## Operación de `SONAR_TOKEN`
 
 - Token actual: `ci-tractor-store-backend-java-2026-12`, **token personal** de `JesusJs` (*My Account →
-  Access tokens → Personal Tokens*), creado el 2026-12-03, con los permisos de ese usuario sobre la
-  organización `jesusjs`. **Caduca el 2027-01-02**: rótalo antes del **2026-12-26** (una semana antes).
-  Guardado como secreto `SONAR_TOKEN` de Actions y de Dependabot; los tokens anteriores están revocados.
-- Transición documentada (R06): rotación urgente por exposición del token anterior; no se comprobó si el
-  plan de `jesusjs` ofrece *Scoped Organization Tokens*. Pasar a uno (no ligado a un usuario) sigue
-  diferido a la fila 010 del backlog (N01, FR-015 parcial).
-- Rotación: el objetivo es un **Scoped Organization Token** de la organización `jesusjs`, no ligado a un
-  usuario y con el mínimo permiso que ofrezca SonarCloud (análisis del proyecto) (FR-015, fila 010 del backlog). Un
-  token personal (*My Account → Security*) solo se admite como transición documentada aquí, con su
-  motivo y su fecha (review del PR #9, R06). Crea el token nuevo con caducidad (anota la fecha aquí); después `gh secret set SONAR_TOKEN` y `gh secret set SONAR_TOKEN --app dependabot` (piden el valor
-  por consola, nunca en la línea de comandos ni en un chat) y revoca el anterior. Nunca se escribe el valor en el repo, en `-D` ni en logs.
+  Access tokens → Personal Tokens*), creado el 2026-12-03. Lleva **todos los permisos de ese usuario en
+  cualquier organización de SonarCloud de la que sea miembro**, no solo en `jesusjs`. **Caduca el
+  2027-01-02**. Guardado **solo** como secreto `SONAR_TOKEN` de Actions (no de Dependabot, ver §Acciones de
+  CI fijadas por SHA); los tokens anteriores están revocados.
+- Transición documentada (R06): rotación urgente por exposición del token anterior. La salida es un
+  **usuario técnico** (cuenta aparte, miembro de `jesusjs`, con *Execute Analysis* solo en este proyecto, sin
+  permisos de administración), cuyo token sustituye al personal en Actions y se añade a Dependabot, antes
+  del **2026-12-26** (fila 010 del backlog, FR-015; issue #15 `mentor-condition`, prioridad
+  alta). El *Scoped Organization Token* queda descartado: solo existe en los planes Team y Enterprise
+  ([documentación](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-organization/scoped-organization-tokens))
+  y `jesusjs` está en el plan gratuito (`docs/requisitos.md`).
+- Rotación: crea el token nuevo con caducidad (anota la fecha aquí); después `gh secret set SONAR_TOKEN`
+  (pide el valor por consola, nunca en la línea de comandos ni en un chat) y revoca el anterior. El secreto
+  de Dependabot se guarda aparte con `gh secret set SONAR_TOKEN --app dependabot`, **solo** con el token del
+  usuario técnico, nunca con uno personal. Un token personal solo se admite como transición documentada aquí,
+  con su motivo y su fecha (review del PR #9, R06). Nunca se escribe el valor en el repo, en `-D` ni en logs.
 - Token caducado, inválido o ausente → **Quality analysis** rojo (403) y merge bloqueado: rótalo.
 - SonarCloud caído → el dueño comenta la causa en el PR y **espera la aprobación explícita de Oscar en el
   PR** antes de tocar nada; con ella quita temporalmente el check del ruleset, fusiona y lo restaura (`docs/github/ruleset-main.json` sigue reflejando el estado normal). Después comprueba que
