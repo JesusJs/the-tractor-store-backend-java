@@ -1,4 +1,26 @@
 <!--
+Sync Impact Report (1.5.0)
+- Cambio de versión: 1.4.1 → 1.5.0 (MINOR: se amplía materialmente el principio VI, el carrito
+  pasa a vivir en el servidor, y la lista cerrada de `shared` del principio II; no se elimina ni
+  redefine de forma incompatible ningún principio). Spec 005\* `carrito-servidor`, D2 y FR-026.
+- Principios modificados (mismos títulos):
+  VI. Seguridad proporcionada: "el carrito no está en servidor" → el backend guarda un carrito por
+  sesión ligado a la cookie `ts_session`; el front sigue con `localStorage` hasta su issue #1.
+  II. Monolito modular + hexagonal: `shared` admite también el reloj único de la aplicación
+  (`ClockConfiguration`, `shared.infrastructure.config`; research R9 de la 005\*), que sale de
+  `order` para que `order` y `cart` usen el mismo bean `Clock`.
+- Secciones añadidas: ninguna
+- Secciones eliminadas: ninguna
+- Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
+  ✅ Ya actualizados en el mismo cambio (spec 005\*, T002–T006): ADR 0011 (Actualización
+  2026-12-04), `docs/api-contract.md` (sección Cart), `docs/requisitos.md`, `docs/backlog.md`,
+  skills `api-contract` y `modular-architecture` y `CLAUDE.md` (resumen de `shared`).
+  ⚠ Pendiente en la misma spec (T008): comentario de `shared/package-info.java` con
+  `ClockConfiguration`.
+- TODOs diferidos: ninguno.
+- Aprobación: usuario, 2026-12-04. Registrada con una ADR, como exige la Gobernanza: ADR 0011,
+  Actualización 2026-12-04.
+
 Sync Impact Report (1.4.1)
 - Cambio de versión: 1.4.0 → 1.4.1 (PATCH: solo fechas, sin cambio de alcance).
 - Principios modificados (mismos títulos):
@@ -119,7 +141,8 @@ devuelvan tipos anotados con `@Entity`; revisión del subagente `spec-reviewer` 
   JSON en un campo de texto, y los patrones compartidos de `InputPatterns`; las cabeceras de
   seguridad de respuesta (`SecurityHeadersFilter`), el límite de tamaño del cuerpo de las
   peticiones (`RequestBodyLimitFilter`) y la comprobación al arrancar de las variables de BD
-  del perfil `prod` (`ProdEnvironmentConfiguration`)):
+  del perfil `prod` (`ProdEnvironmentConfiguration`) y el reloj único de la aplicación
+  (`ClockConfiguration`, research R9 de la 005\*)):
   se declara `@ApplicationModule(type = OPEN)`, no depende de ningún otro módulo y no contiene
   lógica de negocio, entidades ni tablas. Añadirle otra cosa requiere ADR. Su paquete
   `shared.error` MUST ser Java puro, porque lo usan los `domain`.
@@ -132,7 +155,8 @@ devuelvan tipos anotados con `@Entity`; revisión del subagente `spec-reviewer` 
 **Cómo se comprueba**: `ApplicationModules.of(...).verify()` (`ModularityTests`) y reglas ArchUnit
 (`HexagonalArchitectureTests`) se ejecutan en `./mvnw test` en cada build local y de CI; un fallo
 bloquea el merge. Referencias: ADR 0001, ADR 0009 (módulo `shared`), ADR 0011 (sesión en `shared`) y ADR 0012
-(filtros de cabeceras y de tamaño del cuerpo y comprobación de las variables de `prod` en `shared`).
+(filtros de cabeceras y de tamaño del cuerpo y comprobación de las variables de `prod` en `shared`);
+ADR 0011, Actualización 2026-12-04 (reloj único en `shared`).
 
 **Razón**: fronteras explícitas y testeables; el backend anterior falló por no tenerlas.
 
@@ -194,8 +218,9 @@ donde hace falta atomicidad (stock), manda la llamada síncrona.
 - Sin login, JWT ni Keycloak.
 - Los pedidos MUST ligarse a la cookie `ts_session` (UUID aleatorio, HttpOnly, `SameSite=Lax`,
   `Secure` en prod), que el backend crea si falta o no es un UUID válido. Consultar un pedido de
-  otra sesión MUST devolver 404. El carrito no está en servidor: vive en `localStorage` del front
-  (ADR 0011).
+  otra sesión MUST devolver 404. Carrito en servidor en el backend, ligado a `ts_session`: cada
+  sesión solo lee y modifica su propio carrito. El front sigue con `localStorage` hasta su
+  issue #1 (ADR 0011, Actualización 2026-12-04).
 - Toda entrada (body, path, query) MUST validarse con Bean Validation.
 - CORS MUST declarar orígenes explícitos; nunca `*` con credenciales.
 - Cero secretos en el repositorio o en la imagen Docker: solo variables de entorno.
@@ -275,4 +300,4 @@ Referencia: ADR 0005.
   justificación en "Complexity Tracking" bloquea el PR.
 - Guía operativa del día a día: `CLAUDE.md` y las skills de `.claude/skills/`.
 
-**Version**: 1.4.1 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-04
+**Version**: 1.5.0 | **Ratified**: 2026-11-12 | **Last Amended**: 2026-12-04
