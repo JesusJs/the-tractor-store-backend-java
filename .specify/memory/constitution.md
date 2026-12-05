@@ -9,7 +9,8 @@ Sync Impact Report (1.4.1)
 - Plantillas dependientes: no se modifican (leen la constitución en tiempo de ejecución).
   ✅ Ya actualizados en el mismo cambio: CLAUDE.md y docs/backlog.md.
 - TODOs diferidos: ninguno.
-- Aprobación: usuario, 2026-12-04.
+- Aprobación: usuario, 2026-12-04. Registrada con una ADR, como exige la Gobernanza: ADR 0005,
+  Actualización 2026-12-04 (review 006 #7).
 
 Sync Impact Report (1.4.0)
 - Cambio de versión: 1.3.0 → 1.4.0 (MINOR: se amplía materialmente la lista de `shared` del
@@ -19,7 +20,9 @@ Sync Impact Report (1.4.0)
   respuesta (`SecurityHeadersFilter`, `X-Content-Type-Options: nosniff`) y el límite de tamaño del
   cuerpo de las peticiones (`RequestBodyLimitFilter`, 413 `PAYLOAD_TOO_LARGE`), que pasan del
   *ingress* a la aplicación porque la demo local de la spec 006\* no tiene proxy delante
-  (ADR 0012). "Cómo se comprueba" cita la ADR 0012.
+  (ADR 0012). "Cómo se comprueba" cita la ADR 0012. En la review 006 (#1) la lista añade
+  `ProdEnvironmentConfiguration` (`shared.infrastructure.config`; ADR 0012, punto 5); sin 1.5.0
+  porque la 1.4.0 aún no está en `main`.
   I. Contrato primero: sin cambio de texto; el código `PAYLOAD_TOO_LARGE` entra en el contrato con
   la ADR 0012, como exige el principio.
 - Secciones añadidas: ninguna
@@ -114,8 +117,9 @@ devuelvan tipos anotados con `@Entity`; revisión del subagente `spec-reviewer` 
   el componente que lee o crea la cookie de sesión `ts_session` y la validación técnica de
   entrada común a todos los adaptadores web: `JsonCoercionConfiguration`, que rechaza un número
   JSON en un campo de texto, y los patrones compartidos de `InputPatterns`; las cabeceras de
-  seguridad de respuesta (`SecurityHeadersFilter`) y el límite de tamaño del cuerpo de las
-  peticiones (`RequestBodyLimitFilter`)):
+  seguridad de respuesta (`SecurityHeadersFilter`), el límite de tamaño del cuerpo de las
+  peticiones (`RequestBodyLimitFilter`) y la comprobación al arrancar de las variables de BD
+  del perfil `prod` (`ProdEnvironmentConfiguration`)):
   se declara `@ApplicationModule(type = OPEN)`, no depende de ningún otro módulo y no contiene
   lógica de negocio, entidades ni tablas. Añadirle otra cosa requiere ADR. Su paquete
   `shared.error` MUST ser Java puro, porque lo usan los `domain`.
@@ -128,7 +132,7 @@ devuelvan tipos anotados con `@Entity`; revisión del subagente `spec-reviewer` 
 **Cómo se comprueba**: `ApplicationModules.of(...).verify()` (`ModularityTests`) y reglas ArchUnit
 (`HexagonalArchitectureTests`) se ejecutan en `./mvnw test` en cada build local y de CI; un fallo
 bloquea el merge. Referencias: ADR 0001, ADR 0009 (módulo `shared`), ADR 0011 (sesión en `shared`) y ADR 0012
-(filtros de cabeceras y de tamaño del cuerpo en `shared`).
+(filtros de cabeceras y de tamaño del cuerpo y comprobación de las variables de `prod` en `shared`).
 
 **Razón**: fronteras explícitas y testeables; el backend anterior falló por no tenerlas.
 

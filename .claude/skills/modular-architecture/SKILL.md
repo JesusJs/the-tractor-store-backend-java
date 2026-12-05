@@ -14,7 +14,7 @@ description: Reglas del monolito modular con Spring Modulith 2 (módulos, API p�
 | notifications | eventos de order | — |
 
 Solo `notifications` escucha `OrderPlaced` (log "email enviado"). `inventory` **no** lo escucha: `order` descuenta el stock vía `inventory.api` con un `UPDATE` condicional (ADR 0011, evita el ciclo order ↔ inventory). `order` ya no usa `cart.api` (la ADR 0007 está reemplazada).
-`shared` es `OPEN` y técnico (errores, `traceId`, CORS, sesión por cookie; ADR 0009 y 0011): cada módulo que lo use lo declara en `allowedDependencies`.
+`shared` es `OPEN` y técnico (errores, `traceId`, CORS, sesión por cookie, validación técnica de entrada, cabeceras de seguridad, límite de cuerpo y comprobación de las variables de `prod`; ADR 0009, 0011 y 0012; lista cerrada en el principio II de la constitución): cada módulo que lo use lo declara en `allowedDependencies`.
 No hay ciclos. Si necesitas una flecha nueva, crea una ADR antes.
 
 ## Mecánica

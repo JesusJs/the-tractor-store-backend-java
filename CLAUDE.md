@@ -24,7 +24,7 @@ Presentación y cierre: **10 de diciembre de 2026** (fechas de cada spec en `doc
 | Specs por funcionalidad | `specs/NNN-nombre/` (generadas por Spec Kit) |
 
 ## Arquitectura (resumen; detalle en skills `modular-architecture` y `hexagonal-architecture`)
-- Monolito modular. Módulos de dominio: `catalog`, `inventory`, `cart`, `order`, `notifications`; más el módulo técnico abierto `shared` (jerarquía de errores, `traceId`, CORS y la sesión por cookie `ts_session`; sin entidades ni tablas, ADR 0009 y 0011).
+- Monolito modular. Módulos de dominio: `catalog`, `inventory`, `cart`, `order`, `notifications`; más el módulo técnico abierto `shared` (jerarquía de errores, `traceId`, CORS, la sesión por cookie `ts_session`, la validación técnica de entrada, las cabeceras de seguridad, el límite de cuerpo y la comprobación de las variables de `prod`; sin entidades ni tablas, ADR 0009, 0011 y 0012).
 - Paquete raíz `com.tractorstore`. Dentro de cada módulo:
   - `api/` → única cara pública (interfaz `XxxApi`, records de intercambio, eventos). Marcado con `@NamedInterface("api")`.
   - `domain/` → modelo y puertos de salida. **Java puro, cero imports de Spring/JPA/Jackson.**

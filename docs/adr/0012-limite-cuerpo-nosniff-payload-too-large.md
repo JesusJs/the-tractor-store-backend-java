@@ -1,6 +1,6 @@
 # 0012 — Límite de cuerpo, `nosniff` y `PAYLOAD_TOO_LARGE` en la aplicación
 
-- Estado: aceptada (aprobada 2026-12-04)
+- Estado: aceptada (aprobada 2026-12-04; ampliada el mismo día en la review 006: punto 5 de la Decisión)
 - Fecha: 2026-12-04
 
 ## Contexto
@@ -42,6 +42,8 @@ El dueño eligió este camino (ADR antes del código) en la sesión del plan de 
 
 4. **Con *ingress* (007\* `despliegue-azure`) los filtros se quedan** (defensa en profundidad; decisión del dueño, 2026-12-04). **Condición:** el límite de tamaño del cuerpo del *ingress* MUST ser **igual o mayor que 64 KB** (65 536 bytes). Si fuera menor, el *ingress* cortaría antes con su propia respuesta y el 413 dejaría de salir con el formato único `PAYLOAD_TOO_LARGE`. La condición está anotada en la fila 007\* de `docs/backlog.md`.
 
+5. **`shared.infrastructure.config` admite `ProdEnvironmentConfiguration`** (review 006 #1). En el perfil `prod` comprueba al arrancar que `DB_URL`, `DB_USER` y `DB_PASSWORD` existen y no están en blanco, y si no, para el arranque con un error que nombra la variable (FR-019). Es técnica y transversal, sin lógica de negocio, entidades ni tablas, como los dos filtros. No se queda en el paquete raíz por la misma razón que los filtros (ver Alternativas). La constitución la añade a la lista del principio II en la misma versión 1.4.0.
+
 ## Alternativas consideradas
 - **Propiedades de Tomcat o de Boot**: no existe ninguna que limite el cuerpo JSON ni el *chunked* (ver Contexto). Los límites de Jackson darían 400, no 413.
 - **Spring Security**, que pone `nosniff` por defecto: añade una dependencia nueva solo por una cabecera. Además cambia la cadena de filtros y la configuración de CORS (principio VII, YAGNI), y no resuelve el límite de cuerpo.
@@ -63,14 +65,17 @@ El dueño eligió este camino (ADR antes del código) en la sesión del plan de 
   - Un origen no permitido con un cuerpo grande recibe 413 en vez del 403 de CORS. No afecta al navegador, que tampoco expone esa respuesta a ese origen.
   - `shared` crece en dos clases. Sigue limitado a lo técnico y transversal, y cualquier otra cosa sigue necesitando ADR.
   - El 413 se escribe fuera de `GlobalExceptionHandler`, así que hay **dos** sitios que serializan `ApiError`. Se acepta porque los `@RestControllerAdvice` no ven las excepciones de los filtros. Los dos usan el mismo record y el mismo `JsonMapper`.
+  - **Limitación conocida (review 006 #13).** `RequestBodyLimitFilter` solo mide el cuerpo cuando la petición declara `Content-Length` o llega *chunked*. Con HTTP/2 extremo a extremo hasta Tomcat, un cuerpo sin `content-length` no pasaría por ninguna de las dos ramas y entraría sin límite. Hoy no se puede explotar: Tomcat solo sirve HTTP/1.1 (sin `h2c`), y en la 007\* el *ingress* de ACA habla HTTP/1.1 con el contenedor. Si algún día se activa HTTP/2 en la aplicación, la rama sin longitud declarada MUST leer hasta 65 537 bytes como la *chunked*.
 - **Cómo se verifica:**
   - `SecurityHeadersFilterTest` y `RequestBodyLimitFilterTest` (unitarios).
   - `RequestLimitsIT` comprueba:
-    - `nosniff` en éxito, error, CORS y actuator;
-    - que un cuerpo de 65 536 bytes pasa;
+    - `nosniff` en éxito (200), error (404), actuator (200) y el rechazo de CORS (403), afirmando también el status;
+    - que un cuerpo de 65 536 bytes, con `Content-Length` y en *chunked*, llega entero a la validación (400 `VALIDATION_ERROR`);
     - que 65 537 bytes con `Content-Length` y en *chunked* reciben 413 `PAYLOAD_TOO_LARGE` con `X-Trace-Id` igual al `traceId`;
     - que un `GET` con 100 KB recibe 413;
-    - que un `Origin` no permitido con 100 KB recibe 413.
+    - que un `Origin` no permitido con 100 KB recibe 413;
+    - que el 413 lleva `message` "Payload too large" y `Content-Type` JSON.
+  - `ProdEnvironmentConfigurationTests`: cada variable de BD, ausente o en blanco, para el arranque nombrándola, y la lista coincide con los *placeholders* de `application-prod.yml`. `ProdProfileWithoutDbUrlIT` lo comprueba arrancando la aplicación entera.
   - `ModularityTests` y `HexagonalArchitectureTests` (`shared` sin dependencias ni `@Entity`).
   - La fila 413 en `docs/api-contract.md`.
   - En la 007\*: la configuración del *ingress* (Terraform) fija un límite de cuerpo ≥ 64 KB.

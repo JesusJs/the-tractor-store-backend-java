@@ -141,12 +141,14 @@ scripts/smoke-test.sh               # NUEVO
 .github/workflows/ci.yml            # + paso "Image" en el job build (docker build + tamaño)
 
 src/main/java/com/tractorstore/
-├── ProdEnvironmentConfiguration.java              # NUEVO: @Profile("prod"), exige DB_URL/DB_USER/DB_PASSWORD
 └── shared/
-    ├── package-info.java                          # comentario: + cabeceras de seguridad y límite de cuerpo
-    └── infrastructure/web/
-        ├── SecurityHeadersFilter.java             # NUEVO: nosniff (HIGHEST_PRECEDENCE + 1)
-        └── RequestBodyLimitFilter.java            # NUEVO: 413 PAYLOAD_TOO_LARGE (HIGHEST_PRECEDENCE + 2)
+    ├── package-info.java                          # comentario: + cabeceras de seguridad, límite de cuerpo y variables de prod
+    └── infrastructure/
+        ├── config/
+        │   └── ProdEnvironmentConfiguration.java  # NUEVO: @Profile("prod"), exige DB_URL/DB_USER/DB_PASSWORD (enmienda review 006 #1: antes en el paquete raíz)
+        └── web/
+            ├── SecurityHeadersFilter.java         # NUEVO: nosniff (HIGHEST_PRECEDENCE + 1)
+            └── RequestBodyLimitFilter.java        # NUEVO: 413 PAYLOAD_TOO_LARGE (HIGHEST_PRECEDENCE + 2)
 src/main/resources/application.yml                 # + shutdown del ejecutor y timeout por fase (10 s)
 
 src/test/java/com/tractorstore/
@@ -205,4 +207,4 @@ arranque y no pertenece a ningún módulo. Los artefactos de entrega van en la r
 | `PAYLOAD_TOO_LARGE` sin estar en el contrato (principio I) | FR-016/FR-017: el límite de 64 KB pasa del *ingress* a la app | No hay alternativa sin código nuevo: un 413 con otro `code` también es código nuevo. Se resuelve con la ADR 0012 (T002), no se deja como violación |
 | `shared` admite dos filtros nuevos (principio II) | FR-018 los ubica en `shared`; son transversales y técnicos | El paquete raíz los sacaría de la frontera modular documentada y contradiría FR-018. Se resuelve con la ADR 0012 + constitución 1.4.0 (T002) |
 | Desviación temporal de "CD: push a main → deploy → smoke test" y de la fecha de la fila 006\* | Plan B por falta de Azure para la presentación (issue #8) | Ninguna; registrada como temporal en `docs/requisitos.md` (FR-024, T001) y cerrada por la 007\* |
-| Clase de configuración `prod` en el paquete raíz | AS4.5 exige que la causa nombre `DB_URL`, y hoy no la nombra (medido) | El mensaje de Hikari no nombra la variable; un `EnvironmentPostProcessor` necesita registro en `spring.factories` (R9) |
+| ~~Clase de configuración `prod` en el paquete raíz~~ → en `shared.infrastructure.config` (enmienda de la review 006 #1: ADR 0012, punto 5, y principio II de la constitución 1.4.0) | AS4.5 exige que la causa nombre `DB_URL`, y hoy no la nombra (medido) | El mensaje de Hikari no nombra la variable; un `EnvironmentPostProcessor` necesita registro en `spring.factories` (R9). El paquete raíz quedó descartado por la misma razón que los filtros (ADR 0012, Alternativas) |
