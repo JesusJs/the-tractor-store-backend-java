@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-03
 
-**Status**: Draft
+**Status**: Implemented (2026-12-04; review en `review.md`)
 
 **Input**: User description: "@docs/prompts/specify-006-despliegue.md — Funcionalidad despliegue, plan B (spec 006\*, issue #8; fila 006\* `despliegue-azure-esqueleto` de `docs/backlog.md`). Alcance: demo reproducible en local con Docker, sin Azure; la parte Azure (Terraform, ACR, Container Apps, OIDC) queda para una spec posterior y la ADR 0005 no cambia (esto la secuencia, no la sustituye). Como evaluador de la demo quiero levantar backend + PostgreSQL con un solo comando y comprobar que responde, sin instalar Java ni depender de una nube. Como equipo queremos una imagen que sirva también para Azure después (mismo Dockerfile), segura por defecto (no-root, sin secretos) y con un smoke test que diga en segundos si la demo funciona. P1 imagen de la aplicación; P2 demo con compose (incluye I1 de la issue #8 y *graceful shutdown*); P3 robustez de la app (`nosniff` y límite de cuerpo de 64 KB → 413 `PAYLOAD_TOO_LARGE`); P4 pruebas del despliegue (IT de `prod` sin `DB_URL` y `scripts/smoke-test.sh`). Ciclo ligero sin `/speckit-clarify` ni `/speckit-analyze`. Fuera de alcance: todo lo de Azure, límite de frecuencia de `POST /orders`, alcance solo por ingress, mismo origen o `SameSite=None`, I2."
 
@@ -16,7 +16,7 @@
   test" y fecha de la fila 006\*) mientras el mentor no responde en la issue #8? → A: Como
   desviación **temporal** en `docs/requisitos.md`, pendiente de la respuesta del mentor en la
   [issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8), con el enlace;
-  se implementa sin esperar (FR-024). La presentación es la semana siguiente, no el 2026-12-03.
+  se implementa sin esperar (FR-024). (**respondida el 2026-12-03**: [el plan B basta](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8#issuecomment-7393819600); decisión registrada en `docs/requisitos.md`). La presentación es la semana siguiente, no el 2026-12-03.
 - Q: ¿En qué puerto se publica la app en la demo? → A: El front llama a `http://localhost:5271`
   (`packages/shared-catalog/src/lib/tokens.ts`, que no se modifica) y en el equipo del autor el
   8080 lo ocupa Burp Suite: la demo publica la app en `127.0.0.1:5271` (mapeo
@@ -310,7 +310,7 @@ servidor (sale ≠ 0 diciendo qué paso falló); ejecutar `./mvnw verify` y ver 
   la fecha de la fila 006\* MUST registrarse en `docs/requisitos.md`, antes de tocar código, como
   desviación **temporal** pendiente de la respuesta del mentor en la
   [issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8), con el enlace;
-  cuando responda, la fila se actualiza con su decisión.
+  cuando responda, la fila se actualiza con su decisión (**respondida el 2026-12-03**: [el plan B basta](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8#issuecomment-7393819600); decisión registrada en `docs/requisitos.md`).
 - **FR-025**: Un documento de la demo MUST explicar cómo arrancarla, comprobarla (smoke test),
   restaurar el stock y pararla.
 

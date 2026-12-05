@@ -136,8 +136,8 @@ y `RequestLimitsIT` en verde; comprobación manual del quickstart §7.
 
   Debe fallar por no existir la clase.
 - [X] T016 [US3] Crear `test/shared/infrastructure/web/RequestLimitsIT.java` con el patrón de `CorsIT` (`@SpringBootTest(webEnvironment = RANDOM_PORT)`, `@Import(TestcontainersConfiguration.class)`, `@ActiveProfiles({"test", "dev"})`, `@LocalServerPort`). Usa `java.net.http.HttpClient` contra el Tomcat real: `BodyPublishers.ofByteArray` envía `Content-Length` y `BodyPublishers.ofInputStream` envía *chunked*. Casos (research R9, contracts/error-413.md):
-  1. `nosniff` en `GET /api/v1/catalog/stores` (200), en `GET /api/v1/catalog/products/XX-99` (404 del contrato) y en `GET /actuator/health/readiness`.
-  2. `POST /api/v1/orders` con `{}` relleno de espacios hasta 65 536 bytes exactos → status ≠ 413.
+  1. `nosniff` en `GET /api/v1/catalog/stores` (200), en `GET /api/v1/catalog/products/XX-99` (404 del contrato) y en `GET /actuator/health/readiness`. (**Enmienda, review 006 #5:** también el 403 de CORS, y cada caso afirma su status.)
+  2. `POST /api/v1/orders` con `{}` relleno de espacios hasta 65 536 bytes exactos → status ≠ 413. (**Enmienda, review 006 #6:** el test afirma 400 `VALIDATION_ERROR`, con `Content-Length` y en *chunked*.)
   3. 65 537 bytes con `Content-Length` → 413, `code` `PAYLOAD_TOO_LARGE`, sin `details`, `traceId` = cabecera `X-Trace-Id`, `nosniff` presente.
   4. 65 537 bytes *chunked* → igual que el caso 3.
   5. `GET /api/v1/catalog/stores` con 102 400 bytes de cuerpo (`method("GET", …)`) → 413.

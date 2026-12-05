@@ -102,7 +102,8 @@ primeras tareas de la implementación:
 1. **T001 — FR-024** (petición explícita): desviación **temporal** en `docs/requisitos.md`, en la
    tabla "Desviaciones conscientes respecto a la guía". El requisito "CD: push a main → deploy →
    smoke test" y la fecha de la fila 006\* quedan pendientes de la respuesta del mentor en la
-   [issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8), con el enlace.
+   [issue #8](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8), con el enlace
+   (**respondida el 2026-12-03**: [el plan B basta](https://github.com/JesusJs/the-tractor-store-backend-java/issues/8#issuecomment-7393819600); decisión registrada en `docs/requisitos.md`).
 2. **T002 — `/adr` 0012** "Límite de cuerpo, `nosniff` y `PAYLOAD_TOO_LARGE`". Añade el código
    413 al contrato (principio I), amplía la lista de `shared` en el principio II (constitución
    1.3.0 → **1.4.0**, con *Sync Impact Report*) y añade una "Actualización" a la ADR 0009. El dueño
