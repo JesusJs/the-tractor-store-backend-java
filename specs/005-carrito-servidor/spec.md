@@ -303,7 +303,9 @@ sin cookie devuelve 0 y fija la cookie. Las cuatro rutas aparecen en la document
 
 - **FR-019**: `POST /api/v1/orders` y `GET /api/v1/orders/{id}` MUST NOT cambiar (D1): el pedido
   sigue usando las líneas del cuerpo, no lee el carrito del servidor ni lo vacía. Sus tests
-  existentes, incluido el del cuerpo exacto del front, MUST seguir pasando sin modificarse.
+  existentes, incluido el del cuerpo exacto del front, MUST seguir pasando sin modificarse. El
+  helper de datos `OrderTestData` puede delegar la extracción del seed de stock en el helper común
+  `testsupport.StockSeed`, en un paquete de test fuera de `com.tractorstore` (analyze, M2); ninguna clase `*Test`/`*IT` de pedidos cambia.
 - **FR-020**: `GET /api/v1/cart` MUST seguir respondiendo 200 con un JSON válido y fijando la
   cookie para el front actual, que ignora el cuerpo.
 

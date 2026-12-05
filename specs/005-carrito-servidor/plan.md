@@ -156,7 +156,7 @@ src/main/java/com/tractorstore/
     │       ├── RemoveCartItemService.java         # bloqueo (sin crear) → Cart.remove → save
     │       └── CartPricing.java                   # Cart + catalog.api → CartView (una consulta)
     └── infrastructure/
-        ├── web/controller/CartController.java     # 4 rutas, resolveOrIssue antes del caso de uso
+        ├── web/controller/CartController.java     # 4 rutas, resolveOrIssue antes del caso de uso; sin @Validated de clase (como CatalogController)
         ├── web/controller/CartPaths.java          # + ITEMS, MINI
         ├── web/dto/AddCartItemRequest.java        # NUEVA: { sku } con Bean Validation
         ├── web/dto/MiniCartResponse.java          # NUEVA: { totalItems }
@@ -178,10 +178,14 @@ src/test/java/com/tractorstore/
 ├── cart/infrastructure/web/controller/CartControllerTest.java   # reescrita
 ├── cart/CartApiIT.java                                          # ampliada
 ├── cart/CartConcurrencyIT.java                                  # NUEVA (SC-005): 2 POST simultáneos mismo SKU → 2 uds (R2)
-├── cart/CartTestData.java                                       # NUEVA: siembra y limpieza
+├── cart/CartTestData.java                                       # NUEVA: siembra y limpieza (también order_* y event_publication)
+├── order/OrderTestData.java                                     # usa StockSeed; ningún *Test/*IT de pedidos cambia
 ├── inventory/application/service/GetStockServiceTest.java, InventoryApiAdapterTest.java  # + availableUnits
 ├── shared/infrastructure/web/GlobalExceptionHandlerTest.java    # + INVALID → 400
 └── order/OrderPlacedEventIT.java                                # sin cambios: verifica el Clock de shared (R9)
+
+src/test/java/testsupport/                                       # fuera de com.tractorstore, como archfixtures (002)
+└── StockSeed.java, StockSeedTest.java                           # NUEVA: insert() del seed de V4, común a order y cart (analyze M2)
 ```
 
 Documentación que se toca antes del código (FR-026): `.specify/memory/constitution.md` (1.5.0:

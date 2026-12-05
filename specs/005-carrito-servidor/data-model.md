@@ -18,6 +18,7 @@ Operaciones:
 | Operación | Comportamiento | Errores (en este orden) |
 |---|---|---|
 | `static Cart empty(UUID sessionId)` | carrito sin líneas | — |
+| `static Cart restore(UUID sessionId, List<CartLine> lines)` | reconstruye el carrito guardado en el orden recibido (lo usa el adaptador de persistencia) | `sessionId` nulo, SKU duplicado o más de `MAX_LINES` líneas → `IllegalArgumentException`/`NullPointerException` (dato corrupto, no error de negocio) |
 | `void add(String sku, int availableUnits, Instant now)` | si hay línea del SKU, `quantity + 1` sin moverla; si no, añade al final `CartLine(sku, 1, now)` | SKU nuevo con 50 líneas, o línea con 99 → `CartLimitExceededException` (400). Después, `quantity actual + 1 > availableUnits` → `OutOfStockException` (409). Ante un error el carrito no cambia |
 | `void remove(String sku)` | quita la línea del SKU con toda su cantidad; si no está, no hace nada (D7) | — |
 | `int totalItems()` | Σ cantidades | — |
@@ -141,6 +142,7 @@ carritos nacen vacíos. Los carritos abandonados se conservan hasta la purga de 
 | `CartView` | `CartResponse(items, totalItems, subTotal, tax, total)` |
 | `CartView.Item` | `CartItemResponse(productId, variantId = sku, productName, variantName, price, quantity, image)` |
 | `CartView.totalItems` | `MiniCartResponse(totalItems)` |
+| ruta `DELETE /cart/items/{sku}` | `@PathVariable @Size(max = 20) @Pattern(InputPatterns.CATALOG_ID) String sku` en el propio parámetro y **sin** `@Validated` en la clase: la validación integrada de Spring MVC lanza `HandlerMethodValidationException` → 400 `VALIDATION_ERROR` (como `CatalogController`) |
 | cuerpo `POST /cart/items` | `AddCartItemRequest(@NotBlank @Size(max = 20) @Pattern(InputPatterns.CATALOG_ID) String sku)`, `@JsonIgnoreProperties(ignoreUnknown = true)` (ignora `quantity`, `price`…) |
 
 ## 7. Transiciones de estado del carrito
