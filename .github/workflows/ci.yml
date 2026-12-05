@@ -56,6 +56,14 @@ jobs:
       - name: Package
         run: ./mvnw -B package -DskipTests -Dspotless.check.skip=true
 
+      - name: Quality analysis
+        if: >-
+          (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./mvnw -B sonar:sonar -Dspotless.check.skip=true
+
       # Builds the demo image (no push or login: that belongs to 007*) and keeps it under 300 MB.
       # The size is the sum of the layers, independent of the runner's image store (FR-021).
       - name: Image
@@ -69,11 +77,3 @@ jobs:
             echo "::error::Image layers add up to $size bytes, the limit is 300000000 (FR-003)"
             exit 1
           fi
-
-      - name: Quality analysis
-        if: >-
-          (github.event_name == 'pull_request' && github.base_ref == 'main') ||
-          (github.event_name == 'push' && github.ref == 'refs/heads/main')
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: ./mvnw -B sonar:sonar -Dspotless.check.skip=true

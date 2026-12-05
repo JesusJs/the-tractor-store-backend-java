@@ -8,7 +8,9 @@
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://localhost:5271}"
-SKU="CL-01-GR"
+# Only the SKU is fixed; name, price and image come from the catalog (seed V3/V4, never copied here).
+SKU="${SKU:-CL-01-GR}"
+PRODUCT_ID="${SKU%-*}"
 
 for tool in curl jq; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -40,23 +42,27 @@ call() {
   body="${out%$'\n'*}"
 }
 
+# Prints a jq filter applied to $body; exits non-zero when $body is not JSON or the value is
+# null/false (jq -e), so callers write: x="$(field '.id')" || fail "no id".
+field() { jq -er "$1" <<<"$body" 2>/dev/null; }
+
 step readiness
 call "$BASE_URL/actuator/health/readiness"
 [[ "$status" == 200 ]] || fail "HTTP $status"
-[[ "$(jq -r '.status' <<<"$body")" == UP ]] || fail "status is not UP"
+readiness="$(field '.status')" || fail "invalid JSON"
+[[ "$readiness" == UP ]] || fail "status is not UP"
 ok
 
 step catalog
 call "$BASE_URL/api/v1/catalog/stores"
 [[ "$status" == 200 ]] || fail "HTTP $status"
-store_id="$(jq -r '.[0].id // empty' <<<"$body")"
-[[ -n "$store_id" ]] || fail "no stores"
+store_id="$(field '.[0].id')" || fail "no stores"
 ok "store $store_id"
 
 step stock
 call "$BASE_URL/api/v1/inventory/$SKU"
 [[ "$status" == 200 ]] || fail "HTTP $status"
-stock="$(jq -r '.stock' <<<"$body")"
+stock="$(field '.stock')" || fail "invalid JSON"
 [[ "$stock" =~ ^[0-9]+$ && "$stock" -gt 0 ]] ||
   fail "$SKU has no stock; run DB_PORT=<port> scripts/reset-demo-stock.sh"
 ok "$SKU=$stock"
@@ -73,25 +79,30 @@ grep -qi '; *secure' <<<"$cookie_line" || fail "ts_session cookie is not Secure"
 ok
 
 step order
-payload="$(jq -n --arg store "$store_id" --arg sku "$SKU" '{
+call "$BASE_URL/api/v1/catalog/products/$PRODUCT_ID"
+[[ "$status" == 200 ]] || fail "product $PRODUCT_ID: HTTP $status"
+# The item is built like the front's cart: product data from the catalog, variantName = SKU
+# (docs/api-contract.md, OrderReceiptItem). The backend ignores everything but variantId/quantity.
+payload="$(jq -e --arg store "$store_id" --arg sku "$SKU" '{
   firstName: "Smoke", lastName: "Test", storeId: $store, extraPickups: "",
-  items: [{productId: "CL-01", variantId: $sku, productName: "Heritage Workhorse",
-           variantName: $sku, price: 5700, quantity: 1,
-           image: "https://blueprint.the-tractor.store/cdn/img/product/[size]/CL-01-GR.webp"}]}')"
+  items: [{productId: .id, variantId: $sku, productName: .name, variantName: $sku,
+           price: .price, quantity: 1, image: .image}]}' <<<"$body" 2>/dev/null)" ||
+  fail "product $PRODUCT_ID: invalid JSON"
 call -D "$headers" -X POST -H "Cookie: ts_session=$session" \
   -H 'Content-Type: application/json' --data "$payload" "$BASE_URL/api/v1/orders"
-if [[ "$status" == 409 && "$(jq -r '.code' <<<"$body")" == OUT_OF_STOCK ]]; then
+if [[ "$status" == 409 && "$(field '.code' || true)" == OUT_OF_STOCK ]]; then
   fail "OUT_OF_STOCK; run DB_PORT=<port> scripts/reset-demo-stock.sh"
 fi
 [[ "$status" == 201 ]] || fail "HTTP $status"
 grep -qi '^location: ' "$headers" || fail "no Location header"
-order_id="$(jq -r '.id' <<<"$body")"
+order_id="$(field '.id')" || fail "no id in the receipt"
 ok "$order_id"
 
 step receipt
 call -H "Cookie: ts_session=$session" "$BASE_URL/api/v1/orders/$order_id"
 [[ "$status" == 200 ]] || fail "HTTP $status"
-[[ "$(jq -r '.id' <<<"$body")" == "$order_id" ]] || fail "different order id"
+receipt_id="$(field '.id')" || fail "no id in the receipt"
+[[ "$receipt_id" == "$order_id" ]] || fail "different order id"
 ok
 
 echo OK
