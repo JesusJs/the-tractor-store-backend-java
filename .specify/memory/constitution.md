@@ -15,7 +15,7 @@ Sync Impact Report (1.5.0)
   ✅ Ya actualizados en el mismo cambio (spec 005\*, T002–T006): ADR 0011 (Actualización
   2026-12-04), `docs/api-contract.md` (sección Cart), `docs/requisitos.md`, `docs/backlog.md`,
   skills `api-contract` y `modular-architecture` y `CLAUDE.md` (resumen de `shared`).
-  ⚠ Pendiente en la misma spec (T008): comentario de `shared/package-info.java` con
+  ✅ Resuelto en la spec 005\* (T008): comentario de `shared/package-info.java` con
   `ClockConfiguration`.
 - TODOs diferidos: ninguno.
 - Aprobación: usuario, 2026-12-04. Registrada con una ADR, como exige la Gobernanza: ADR 0011,
