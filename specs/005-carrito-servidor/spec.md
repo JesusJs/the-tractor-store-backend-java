@@ -55,6 +55,8 @@ aprobadas por el autor el 2026-12-04, son las clarificaciones de esta spec (tabl
   A: Se ignoran; siempre se suma 1 y el precio sale del catálogo (Edge Cases).
 - Q: ¿Sumar unidades a una línea existente cambia su posición en `items`? → A: No; el orden es
   el del primer añadido de cada SKU (FR-005).
+- Q: ¿Un 400 de validación fija la cookie `ts_session`? → A: No. Se rechaza antes del controller,
+  igual que en `POST /orders` (decisión del autor tras el plan, 2026-12-04; FR-002 y research R10).
 
 ## Contexto: qué cambia y qué no
 
@@ -211,7 +213,8 @@ sin cookie devuelve 0 y fija la cookie. Las cuatro rutas aparecen en la document
 ### Edge Cases
 
 - Cookie `ts_session` inválida en cualquiera de las cuatro rutas: se sustituye por una nueva y se
-  opera sobre un carrito vacío; nunca se reutiliza el valor recibido.
+  opera sobre un carrito vacío; nunca se reutiliza el valor recibido. Excepción: un 400 de
+  validación o de cuerpo ilegible responde sin `Set-Cookie` (FR-002).
 - SKU con mayúsculas/minúsculas distintas del catálogo (`cl-01-gr`): la comparación es exacta,
   así que es un SKU inexistente → 404 `VARIANT_NOT_FOUND` (igual que en inventario y pedidos).
 - Varias condiciones de error a la vez: se comprueba en este orden y se devuelve la primera:
@@ -245,7 +248,10 @@ sin cookie devuelve 0 y fija la cookie. Las cuatro rutas aparecen en la document
 - **FR-002**: Las cuatro rutas del carrito MUST fijar la cookie `ts_session` cuando falta o no es
   un UUID válido, con el componente de sesión compartido existente y sin cambiar sus atributos
   (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` en producción); en ese caso operan sobre el
-  carrito vacío de la sesión nueva.
+  carrito vacío de la sesión nueva. Un 400 de validación o de cuerpo ilegible (`VALIDATION_ERROR`
+  del SKU o `MALFORMED_REQUEST`) **no** fija la cookie, porque se rechaza antes de llegar al
+  controller, igual que en `POST /orders`. Las demás respuestas sí la fijan (200, 404, 409 y 500, y
+  también el 400 de límites, que nace en el dominio).
 - **FR-003**: Cada línea MUST mostrar `variantId` = SKU y `productId`, `productName`,
   `variantName`, `price` (precio **real de la variante**) e `image` obtenidos del catálogo **en el
   momento de leer**. El carrito guardado MUST contener solo sesión, SKU, cantidad y momento del
@@ -321,9 +327,10 @@ sin cookie devuelve 0 y fija la cookie. Las cuatro rutas aparecen en la document
 - **FR-025**: Las cuatro rutas MUST aparecer en la documentación interactiva de la API con
   descripción, respuestas y errores.
 - **FR-026**: En la misma spec y antes del código MUST actualizarse: la constitución a **1.5.0**
-  (principio VI y Sync Impact Report, D2); la ADR 0011 con "Actualización 2026-12-04" (endpoints,
-  dependencia `cart → catalog :: api, inventory :: api, shared`, lectura de stock de D3, deuda de
-  vaciado de D4) y la corrección del texto que dice que la 005\* "cambia el front" con fecha
+  (principio VI, `ClockConfiguration` en la lista de `shared` del principio II y Sync Impact
+  Report; D2 y research R9); la ADR 0011 con "Actualización 2026-12-04" (endpoints, dependencia
+  `cart → catalog :: api, inventory :: api, shared`, lectura de stock de D3, deuda de vaciado de
+  D4, `ErrorKind.INVALID` para los 400 de dominio de research R7) y la corrección del texto que dice que la 005\* "cambia el front" con fecha
   2026-12-01; `docs/api-contract.md` (sección Cart con los 4 endpoints, `GET /cart` ya no
   "siempre vacío", `{ totalItems }`, límites de D9 y limitación conocida reescrita);
   `docs/requisitos.md` (funcional 4 cerrado en backend y pendiente en front; funcional 6 con el
