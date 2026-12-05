@@ -112,7 +112,7 @@ recibo, sin *override* en compose.
 | `unhealthy` tras parar `postgres` | ~40–50 s (3 reintentos × (10 s + hasta 7 s de *timeout*)); medido: 46 s y 38 s | T012 y T031 |
 | `healthy` de nuevo al arrancar `postgres` | ~9 s | T012 y T031 |
 | Apagado ordenado (`stop` tras un pedido) | < 1 s, con `Graceful shutdown complete` y `No publications outstanding!` | T012 y T031 |
-| Paso Image de la CI | estimación 2–4 min en frío (research R9); se sustituye por el tiempo del primer run del PR | CI |
+| Paso Image de la CI | **1 min 07 s** en frío (21:00:33 → 21:01:40 UTC). Job `build` **3 min 56 s** frente a 2 min 28 s del último run de `main` ([run 47377020360](https://github.com/JesusJs/the-tractor-store-backend-java/actions/runs/47377020360)): **+1 min 28 s**. Por debajo de ~3 min → sin caché de Maven (research R9) | CI, [run 47423824081](https://github.com/JesusJs/the-tractor-store-backend-java/actions/runs/47423824081) del PR #17, 2026-12-04 |
 
 ## Desviaciones encontradas al recorrer el quickstart (T031)
 

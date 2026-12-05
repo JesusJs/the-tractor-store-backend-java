@@ -364,6 +364,11 @@ implementación (no se inventa aquí).
   estimación, no una medida del CI; se confirma con el primer run del PR y se anota en
   `docs/demo-local.md`. Ojo: el build en frío real fue de 305 s en local (R3, T007), así que en el
   *runner* sin caché el paso puede superar los 3 min; el `timeout-minutes: 10` sigue cubriéndolo.
+- **Medida real del CI (2026-12-04, [run 47423824081](https://github.com/JesusJs/the-tractor-store-backend-java/actions/runs/47423824081) del PR #17)**: paso Image **1 min 07 s**
+  (21:00:33 → 21:01:40 UTC). Job `build` **3 min 56 s** frente a **2 min 28 s** del último run de
+  `main` ([run 47377020360](https://github.com/JesusJs/the-tractor-store-backend-java/actions/runs/47377020360)): **+1 min 28 s** con el paso Image (la diferencia frente a los 67 s del paso es
+  variación del resto del job). Dentro de la estimación y por debajo de ~3 min, así que **no se
+  añade caché de Maven** (ver la subsección siguiente). Anotado en `docs/demo-local.md`.
 - **Rationale**: la constitución (Flujo de desarrollo) y `docs/requisitos.md` ya describen el CI
   como "… → build → … → imagen"; hoy el paso no existe. Dentro del job `build` no cambia el nombre
   del check obligatorio del *ruleset*.

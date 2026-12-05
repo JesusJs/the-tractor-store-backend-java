@@ -48,7 +48,7 @@ Descartados: ninguno sin sustento. El revisor de arquitectura marcó como ALTA l
 | 14 | Corregir | Paso `Image` después de `Quality analysis` en `ci.yml`. |
 | 15 | Corregir | `modular-architecture/SKILL.md` lista los componentes de `shared` y remite al principio II. |
 | 16 | Diferir | Fila 010 de `docs/backlog.md`, **2026-12-15**, en la misma casilla de la issue #12. |
-| 17 | Posponer | Se anota tras el primer run de CI del PR. |
+| 17 | Resuelto | [run 47423824081](https://github.com/JesusJs/the-tractor-store-backend-java/actions/runs/47423824081) del PR #17: paso Image 1 min 07 s; job `build` 3 min 56 s frente a 2 min 28 s de `main` ([run 47377020360](https://github.com/JesusJs/the-tractor-store-backend-java/actions/runs/47377020360)), +1 min 28 s. Por debajo de ~3 min: sin caché de Maven. Anotado en `docs/demo-local.md` y research R9. |
 
 Comprobación de las correcciones:
 - Smoke test de punta a punta contra la demo (`DB_PORT=55432 docker compose --profile demo up -d --build --wait` y después `scripts/smoke-test.sh`): `OK` en los seis pasos. Contra servidores falsos: `FAILED: readiness (invalid JSON)` y `FAILED: catalog (no stores)`, con exit 1.
