@@ -28,7 +28,10 @@ class ProdProfileWithoutDbUrlIT {
         .satisfies(
             error ->
                 assertThat(Stream.iterate(error, cause -> cause != null, Throwable::getCause))
-                    .anySatisfy(cause -> assertThat(cause.getMessage()).contains("DB_URL")));
+                    .anySatisfy(
+                        cause ->
+                            assertThat(cause.getMessage())
+                                .contains("Could not resolve placeholder 'DB_URL'")));
   }
 
   /**

@@ -16,7 +16,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
@@ -45,24 +45,41 @@ class RequestLimitsIT {
 
   @LocalServerPort private int port;
 
+  /** Success, error, actuator and a CORS rejection (ADR 0012, review 006 #5). */
   @ParameterizedTest
-  @ValueSource(
-      strings = {
-        "/api/v1/catalog/stores",
-        "/api/v1/catalog/products/XX-99",
-        "/actuator/health/readiness"
-      })
-  void everyResponseCarriesNosniff(String path) throws Exception {
-    HttpResponse<String> response = send(request(path).GET());
+  @CsvSource({
+    "/api/v1/catalog/stores, , 200",
+    "/api/v1/catalog/products/XX-99, , 404",
+    "/actuator/health/readiness, , 200",
+    "/api/v1/catalog/stores, http://evil.example, 403"
+  })
+  void everyResponseCarriesNosniff(String path, String origin, int status) throws Exception {
+    HttpRequest.Builder builder = request(path).GET();
+    if (origin != null) {
+      builder.header("Origin", origin);
+    }
+    HttpResponse<String> response = send(builder);
 
+    assertThat(response.statusCode()).isEqualTo(status);
     assertThat(response.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
   }
 
+  /** The body reaches MVC whole: {@code {}} padded to the limit is a validation error, not 413. */
   @Test
-  void bodyOfExactlyTheLimitIsNotRejectedBySize() throws Exception {
+  void bodyOfExactlyTheLimitWithContentLengthReachesValidation() throws Exception {
     HttpResponse<String> response = send(post(ORDERS, BodyPublishers.ofByteArray(body(LIMIT))));
 
-    assertThat(response.statusCode()).isNotEqualTo(413);
+    assertValidationError(response);
+  }
+
+  /** Same through the chunked branch, which re-serves the bytes it already read (AS3.2). */
+  @Test
+  void chunkedBodyOfExactlyTheLimitReachesValidation() throws Exception {
+    byte[] bytes = body(LIMIT);
+    HttpResponse<String> response =
+        send(post(ORDERS, BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(bytes))));
+
+    assertValidationError(response);
   }
 
   @Test
@@ -113,11 +130,20 @@ class RequestLimitsIT {
     assertThat(json.readTree(response.body()).path("traceId").asString()).isEqualTo("trace-413");
   }
 
+  private void assertValidationError(HttpResponse<String> response) {
+    assertThat(response.statusCode()).isEqualTo(400);
+    assertThat(json.readTree(response.body()).path("code").asString())
+        .isEqualTo("VALIDATION_ERROR");
+  }
+
   private void assertPayloadTooLarge(HttpResponse<String> response) {
     assertThat(response.statusCode()).isEqualTo(413);
     assertThat(response.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
+    assertThat(response.headers().firstValue("Content-Type"))
+        .hasValueSatisfying(type -> assertThat(type).startsWith("application/json"));
     JsonNode error = json.readTree(response.body());
     assertThat(error.path("code").asString()).isEqualTo("PAYLOAD_TOO_LARGE");
+    assertThat(error.path("message").asString()).isEqualTo("Payload too large");
     assertThat(error.has("details")).isFalse();
     assertThat(error.path("traceId").asString())
         .isEqualTo(response.headers().firstValue(TraceIdFilter.HEADER).orElseThrow());
