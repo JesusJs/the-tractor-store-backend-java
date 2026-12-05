@@ -1,0 +1,55 @@
+# Revisión 006 — 2026-12-04
+
+Revisores: `spec-reviewer` (spec), `architecture-reviewer` (arq), `security-reviewer` (seg). Hallazgos consolidados, sin duplicados y comprobados contra el código.
+
+- `./mvnw -q verify`: **verde** (exit 0, con Docker; incluye `RequestLimitsIT` y `ProdProfileWithoutDbUrlIT`).
+- Diff: el `main` local está desactualizado respecto a `origin/main`. `.github/dependabot.yml` y el fijado de acciones por SHA vienen del PR #14, que ya está fusionado. Contra `origin/main`, en `.github/` solo cambia el paso `Image` de `ci.yml`.
+- Checks que no aplican a este diff: validación body/path/query, tests de concurrencia y fixtures ArchUnit, porque no hay código nuevo de ese tipo.
+
+| # | Severidad | Revisor | Archivo:línea | Hallazgo | Propuesta |
+|---|---|---|---|---|---|
+| 1 | ALTA | arq | `src/main/java/com/tractorstore/ProdEnvironmentConfiguration.java:17` | La clase está en el paquete raíz, fuera de los módulos del principio II. Solo la justifica el Complexity Tracking de `plan.md:208`; no hay ADR. Además, la ADR 0012 descarta el paquete raíz para los filtros por ser "la misma decisión peor documentada". Incumple la regla de trabajo "desviación que afecta a la constitución → ADR antes de tocar código". | **A (recomendada):** moverla a `shared.infrastructure.config` y nombrarla en la ADR 0012, en el principio II y en `package-info`. **B:** registrar la excepción en la ADR 0012 y añadir una regla ArchUnit que solo permita en la raíz `TractorStoreApplication` y esta clase, con su fixture negativa. |
+| 2 | MEDIA | spec, arq, seg | `scripts/smoke-test.sh:11,76-80` | Datos de seed copiados a mano: `CL-01`, `"Heritage Workhorse"`, `5700` y la URL de imagen vienen de `V3__catalog_dataset.sql:12,109`; `CL-01-GR` viene de `V4__inventory_stock.sql:12`. Además `variantName` lleva el SKU en vez de "Verdant Field". | Dejar fijo solo el SKU (`SKU="${SKU:-CL-01-GR}"`) y armar el ítem con `jq` a partir de `GET /api/v1/catalog/products/CL-01`. |
+| 3 | MEDIA | spec, arq | `src/main/resources/application.yml:36-45` | FR-013/FR-014 son MUST, pero ningún test afirma `await-termination`, `await-termination-period: 10s` ni `timeout-per-shutdown-phase: 10s`. Solo hay verificación manual (T012). | Test de configuración, al estilo de `JpaSchemaValidationTests` o `SessionCookieProfileTests`, que afirme los tres valores en los perfiles test/dev y prod. |
+| 4 | MEDIA | spec, arq, seg | `src/test/java/com/tractorstore/ProdEnvironmentConfigurationTests.java:36-45`, `ProdProfileWithoutDbUrlIT.java:27-31` | El Javadoc dice "each variable is required on its own", pero el unitario solo prueba que falte `DB_PASSWORD`. Que falte `DB_USER` no se prueba, y `DB_URL` solo en la IT. La IT afirma `contains("DB_URL")` cuando el mensaje exacto se conoce. | `@ParameterizedTest` sobre `REQUIRED` que afirme `Could not resolve placeholder '<VAR>'`. En la IT, afirmar ese mensaje exacto. |
+| 5 | MEDIA | spec, arq | `src/test/java/com/tractorstore/shared/infrastructure/web/RequestLimitsIT.java:48-59` | La ADR 0012:69 dice que se prueba `nosniff` en éxito, error, CORS y actuator. Falta el caso del 403 de CORS. Además, no se afirma el status, así que `/products/XX-99` también pasaría con un 200. | Parametrizar con pares (ruta, status esperado: 200/404/200) y añadir `Origin: http://evil.example` sin cuerpo, que espere 403 + `nosniff`. |
+| 6 | MEDIA | arq, seg | `RequestLimitsIT.java:61-66` | AS3.2 pide 64 KB "con y sin `Content-Length`". La rama chunked que reenvía el cuerpo (`BufferedBodyRequest`) solo tiene test unitario con mock. Además, `isNotEqualTo(413)` es débil. | Añadir el caso chunked de exactamente 65 536 bytes contra Tomcat real, y en ambos casos afirmar el status esperado (400 `VALIDATION_ERROR` por `{}`). |
+| 7 | MEDIA | arq | `.specify/memory/constitution.md:265,274` | La enmienda 1.4.1 (PATCH de fechas) no tiene ADR, y la gobernanza dice que toda enmienda "MUST registrarse con una ADR". | Añadir una sección "Actualización" en una ADR existente o una ADR corta que registre la replanificación. |
+| 8 | BAJA | spec | `scripts/smoke-test.sh:52,59,88-89` | Si el cuerpo no es JSON, `jq` falla y `set -e` corta el script sin imprimir `FAILED: <paso>`, lo que incumple AS4.3. Si falta `.id`, `jq -r '.id'` devuelve `null`, el paso `order` sale OK y el fallo aparece después, en `receipt`. | Añadir `\|\| fail "invalid JSON"` a cada `jq` y usar `.id // empty` con `[[ -n … ]] \|\| fail "no id"`. |
+| 9 | BAJA | spec, seg | `ProdEnvironmentConfiguration.java:24` | `resolveRequiredPlaceholders` acepta una variable vacía (`DB_URL=`), y entonces vuelve el mensaje de Hikari que FR-019 quería evitar. | Comprobar también `StringUtils.hasText` y lanzar un error que nombre la variable, con su test. |
+| 10 | BAJA | arq | `ProdEnvironmentConfiguration.java:19` | `REQUIRED` es una tercera copia de los placeholders de `application.yml` y `application-prod.yml`. | Test que compruebe que `REQUIRED` coincide con los placeholders de `application-prod.yml`. |
+| 11 | BAJA | arq | `RequestLimitsIT.java:116-124` | El helper del 413 en la IT no afirma `message` ni el `Content-Type` JSON. Solo lo hace el unitario. | Afirmar `message == "Payload too large"` y que `Content-Type` empieza por `application/json`. |
+| 12 | BAJA | arq | `application-dev.yml:12`, `application-prod.yml:10` | Propiedades por perfil sin test: `server.port` (5271 en dev, 8080 en prod) y `server.forward-headers-strategy` (solo prod). La demo depende de que prod use 8080 (`compose.yaml` `5271:8080` y `HEALTHCHECK`). Son deuda previa; ningún `application-*.yml` cambia en la 006. | Ampliar `SessionCookieProfileTests` o crear `ProfilePropertiesTests` que afirme los valores en base, dev y prod. |
+| 13 | BAJA | seg | `RequestBodyLimitFilter.java:54` | Solo se mide el cuerpo con `Content-Length` o chunked. Hoy no se puede saltar (HTTP/1.1, sin h2c), pero con HTTP/2 hasta el contenedor un cuerpo sin `content-length` entraría sin límite. | Con `declared < 0`, leer siempre hasta `MAX+1`, o anotar la condición en la ADR 0012 o en la fila 007\* del backlog. |
+| 14 | BAJA | arq | `.github/workflows/ci.yml:61` | El paso `Image` va antes de `Quality analysis`, y la constitución:257 fija el orden "… → análisis de calidad → imagen". | Mover `Image` después de `Quality analysis`. |
+| 15 | BAJA | arq | `.claude/skills/modular-architecture/SKILL.md:17` | La skill describe `shared` sin la validación de entrada ni los dos filtros (ADR 0012). | Actualizar la línea para que coincida con el principio II 1.4.0. |
+| 16 | BAJA | seg | `.github/dependabot.yml`, `compose.yaml:10`, `.mvn/wrapper/maven-wrapper.properties` | Ningún Dependabot actualiza los digests de las imágenes del `Dockerfile` (el ecosistema `docker` no está configurado). `postgres:17.12` va sin digest y el wrapper no tiene `distributionSha256Sum`. Viene de antes de la 006 (dependabot llegó en el PR #14). | Añadir los ecosistemas `docker` y `docker-compose`, fijar el digest de Postgres y poner `distributionSha256Sum`. Si no entra ahora, registrarlo en el backlog con spec y fecha. |
+| 17 | BAJA | spec | `docs/demo-local.md:115` (T028) | T028 está `[X]`, pero el tiempo real del paso `Image` del CI sigue siendo una estimación. Es esperable porque el PR aún no existe. | Anotar el tiempo tras el primer run del CI del PR, antes de fusionar. |
+
+Descartados: ninguno sin sustento. El revisor de arquitectura marcó como ALTA la ubicación de `ProdEnvironmentConfiguration` (#1) y se mantiene, por la regla de trabajo sobre desviaciones de la constitución.
+
+## Decisiones del dueño (2026-12-04)
+
+| # | Decisión | Resultado |
+|---|---|---|
+| 1 | Corregir, opción A | `ProdEnvironmentConfiguration` pasa a `shared.infrastructure.config`. Queda registrada en la ADR 0012 (punto 5), en el principio II de la constitución (dentro de la 1.4.0; no se sube a 1.5.0 porque la 1.4.0 aún no está en `main`, como en el precedente de la 1.3.0) y en `shared/package-info.java`. También se enmiendan `plan.md` (estructura y Complexity Tracking), T022 de `tasks.md` y `CLAUDE.md`. `ModularityTests` y `HexagonalArchitectureTests` en verde. |
+| 2 | Corregir | `smoke-test.sh` solo fija el SKU (`SKU="${SKU:-CL-01-GR}"`, que se puede sobrescribir). El ítem se arma con `jq` a partir de `GET /catalog/products/{id}`. **Descartada la sub-parte "`variantName` = Verdant Field"**: el contrato fija `variantName` = SKU (`docs/api-contract.md:99`), y el backend lo ignora en el `POST`. |
+| 3 | Corregir | `GracefulShutdownConfigurationTests`: los tres valores efectivos en `test,dev` y en `prod`. Rojo comprobado con una mutación temporal (`timeout-per-shutdown-phase: 5s` → 2 fallos), después revertida. |
+| 4 | Corregir | `@ParameterizedTest` sobre `REQUIRED` (cada variable que falte se nombra). `ProdProfileWithoutDbUrlIT` afirma `Could not resolve placeholder 'DB_URL'`. |
+| 5 | Corregir | `RequestLimitsIT` usa pares ruta/origen/status (200, 404, 200 y 403 de CORS) y afirma el status y `nosniff`. |
+| 6 | Corregir | 65 536 bytes con `Content-Length` y en *chunked* contra Tomcat real → 400 `VALIDATION_ERROR` (antes `isNotEqualTo(413)`). |
+| 7 | Verificar la gobernanza | La Gobernanza dice que "Enmiendas: MUST registrarse con una ADR" sin excluir el PATCH (`constitution.md`, Gobernanza), así que la exige. Se añade "Actualización 2026-12-04" a la ADR 0005, que cita las decisiones del mentor en las issues #7 y #8, y el Sync Impact Report 1.4.1 la referencia. |
+| 8 | Corregir | Helper `field()` con `jq -e`: si el JSON no es válido o falta el valor, sale `FAILED: <paso> (…)` (por ejemplo `no id in the receipt`). |
+| 9 | Corregir | Una variable en blanco lanza `Environment variable <VAR> is blank`. Rojo→verde: 3 fallos y después verde. |
+| 10 | Corregir | Test de paridad: `REQUIRED` coincide exactamente con los *placeholders* de `application-prod.yml`. |
+| 11 | Corregir | El 413 de la IT afirma `message` = "Payload too large" y `Content-Type` `application/json`. |
+| 12 | Diferir | Fila 010 de `docs/backlog.md`, **2026-12-15**, con casilla en la [issue #12](https://github.com/JesusJs/the-tractor-store-backend-java/issues/12). |
+| 13 | Documentar | Limitación conocida en la ADR 0012 (Consecuencias): no se puede explotar hoy con HTTP/1.1 detrás del proxy. |
+| 14 | Corregir | Paso `Image` después de `Quality analysis` en `ci.yml`. |
+| 15 | Corregir | `modular-architecture/SKILL.md` lista los componentes de `shared` y remite al principio II. |
+| 16 | Diferir | Fila 010 de `docs/backlog.md`, **2026-12-15**, en la misma casilla de la issue #12. |
+| 17 | Posponer | Se anota tras el primer run de CI del PR. |
+
+Comprobación de las correcciones:
+- Smoke test de punta a punta contra la demo (`DB_PORT=55432 docker compose --profile demo up -d --build --wait` y después `scripts/smoke-test.sh`): `OK` en los seis pasos. Contra servidores falsos: `FAILED: readiness (invalid JSON)` y `FAILED: catalog (no stores)`, con exit 1.
+- `./mvnw clean verify` tras las correcciones: **verde** (373 unitarios y 133 de integración, 0 fallos; JaCoCo `check` cumplido).
