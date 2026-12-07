@@ -50,7 +50,7 @@ Esperado: Flyway aplica `V7__cart_schema.sql` y la app arranca en `http://localh
 docker compose exec postgres psql -U tractor -d tractor -c '\d cart_line'
 ```
 
-Esperado: PK `(session_id, sku)`, `CHECK (quantity BETWEEN 1 AND 99)` y FK solo a `cart_cart`
+Esperado: PK `(session_id, sku)`, `CHECK (quantity >= 1 AND quantity <= 99)` (así lo muestra `psql`; equivale al `BETWEEN` de la migración) y FK solo a `cart_cart`
 (usuario y BD por defecto de `compose.yaml`; ajústalos si defines `DB_USER`/`DB_NAME`).
 
 ## 3. P1: ver el carrito
@@ -60,7 +60,7 @@ curl -si -c /tmp/ts.jar http://localhost:5271/api/v1/cart
 ```
 
 Esperado: `200`, `Set-Cookie: ts_session=…; Path=/; HttpOnly; SameSite=Lax` y el cuerpo
-`{"items":[],"totalItems":0,"subTotal":0,"tax":0,"total":0}`.
+`{"items":[],"totalItems":0,"subTotal":0.00,"tax":0.00,"total":0.00}` (importes con dos decimales).
 
 ```bash
 curl -si -b 'ts_session=no-es-un-uuid' http://localhost:5271/api/v1/cart
@@ -82,7 +82,7 @@ curl -s -b /tmp/ts.jar -H 'Content-Type: application/json' -d '{"sku":"CL-01-GR"
 curl -s -b /tmp/ts.jar -H 'Content-Type: application/json' -d '{"sku":"AU-07-YE","price":1}' http://localhost:5271/api/v1/cart/items | jq
 ```
 
-Esperado tras los tres: `items` = `CL-01-GR` × 2 y después `AU-07-YE` × 1 con `price` **5000**
+Esperado tras los tres: `items` = `CL-01-GR` × 2 y después `AU-07-YE` × 1 con `price` **5000.00**
 (no 4000, y el `price` enviado se ignora), `totalItems` 3, y `subTotal`, `tax` y `total` iguales a
 los calculados a mano con el precio del catálogo.
 
@@ -93,7 +93,7 @@ Errores (cada uno deja el carrito igual; compruébalo con `GET /cart` después):
 | `{"sku":"XX-99-ZZ"}` | 404 `VARIANT_NOT_FOUND` |
 | `{"sku":"cl-01-gr"}` | 404 `VARIANT_NOT_FOUND` (comparación exacta) |
 | `{"sku":"CL-01-GY"}` | 409 `OUT_OF_STOCK` (stock 0 en `V4`) |
-| `{"sku":"AU-08-WH"}` dos veces | 1.ª 200; 2.ª 409 `OUT_OF_STOCK` (stock 1) |
+| `{"sku":"AU-08-WH"}` dos veces | 1.ª 200 (queda en el carrito: `totalItems` 4); 2.ª 409 `OUT_OF_STOCK` (stock 1) |
 | `{"sku":""}` / `{"sku":"<script>"}` / 21 caracteres | 400 `VALIDATION_ERROR` sin el valor en la respuesta |
 | `{"sku":123}` / `{"sku":true}` / `{` | 400 `MALFORMED_REQUEST` |
 
@@ -106,7 +106,7 @@ cubren `CartTest` y `CartApiIT`, este último sembrando `cart_line` y `inventory
 curl -s -b /tmp/ts.jar -X DELETE http://localhost:5271/api/v1/cart/items/CL-01-GR | jq
 ```
 
-Esperado: `200` y solo `AU-07-YE` × 1. **El resto del carrito no se vacía.**
+Esperado: `200` y quedan `AU-07-YE` × 1 y `AU-08-WH` × 1 (esta última la dejó la tabla de errores de §4). **El resto del carrito no se vacía.**
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/ts.jar -X DELETE http://localhost:5271/api/v1/cart/items/CL-02-BL
@@ -126,7 +126,7 @@ Esperado: `"VALIDATION_ERROR"`.
 curl -s -b /tmp/ts.jar http://localhost:5271/api/v1/cart/mini
 ```
 
-Esperado: `{"totalItems":1}`, igual que `totalItems` de `GET /cart`. Sin cookie: `{"totalItems":0}`
+Esperado: `{"totalItems":2}`, igual que `totalItems` de `GET /cart`. Sin cookie: `{"totalItems":0}`
 y `Set-Cookie`.
 
 Abre `http://localhost:5271/swagger-ui.html`. Esperado: la etiqueta *Cart* con las cuatro rutas,

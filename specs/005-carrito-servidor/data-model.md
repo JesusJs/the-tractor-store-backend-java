@@ -41,8 +41,8 @@ Operaciones:
 - `static CartAmounts of(List<PricedQuantity> lines)` con `record PricedQuantity(BigDecimal unitPrice, int quantity)`.
 - `subTotal = Σ unitPrice × quantity`; `tax = subTotal × 0.21` con `setScale(2, HALF_UP)`;
   `total = subTotal + tax` (FR-004, R11).
-- Vacío → `0.00 / 0.00 / 0.00`. En JSON sale como `0`, igual que el `GET /cart` actual (Jackson
-  escribe `BigDecimal` como número).
+- Vacío → `0.00 / 0.00 / 0.00`. En JSON sale como `0.00` (Jackson escribe `BigDecimal` con su escala), numéricamente igual al `0` del
+  contrato.
 
 ### Excepciones (`domain/exception`)
 
