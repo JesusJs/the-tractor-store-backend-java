@@ -44,7 +44,7 @@ class ApplicationIT {
   void openApiDocumentHasExactlyTheDeliveredPaths() {
     Map<String, Object> paths = apiDocs().read("$.paths");
 
-    // Five catalog paths plus inventory, cart (004 P1) and orders (004 P2).
+    // Five catalog paths plus inventory, the four cart routes (005) and orders (004 P2).
     assertThat(paths)
         .containsOnlyKeys(
             Stream.concat(
@@ -52,6 +52,9 @@ class ApplicationIT {
                     Stream.of(
                         "/api/v1/inventory/{sku}",
                         "/api/v1/cart",
+                        "/api/v1/cart/mini",
+                        "/api/v1/cart/items",
+                        "/api/v1/cart/items/{sku}",
                         "/api/v1/orders",
                         "/api/v1/orders/{id}"))
                 .toArray(String[]::new));
@@ -84,6 +87,9 @@ class ApplicationIT {
   @CsvSource({
     "/api/v1/inventory/{sku}, get, Inventory",
     "/api/v1/cart, get, Cart",
+    "/api/v1/cart/mini, get, Cart",
+    "/api/v1/cart/items, post, Cart",
+    "/api/v1/cart/items/{sku}, delete, Cart",
     "/api/v1/orders, post, Orders",
     "/api/v1/orders/{id}, get, Orders"
   })
@@ -93,6 +99,22 @@ class ApplicationIT {
 
     assertThat(docs.read(operation + ".tags", String[].class)).containsExactly(tag);
     assertThat(docs.read(operation + ".summary", String.class)).isNotBlank();
+  }
+
+  @ParameterizedTest(name = "{1} {0} documents {2}")
+  @CsvSource({
+    "/api/v1/cart, get, '200,500'",
+    "/api/v1/cart/mini, get, '200,500'",
+    "/api/v1/cart/items, post, '200,400,404,409,413,500'",
+    "/api/v1/cart/items/{sku}, delete, '200,400,500'"
+  })
+  void everyCartOperationIsDescribedWithItsResponses(String path, String method, String statuses) {
+    DocumentContext docs = apiDocs();
+    String operation = "$.paths['" + path + "']." + method;
+
+    assertThat(docs.read(operation + ".description", String.class)).isNotBlank();
+    Map<String, Object> responses = docs.read(operation + ".responses");
+    assertThat(responses).containsOnlyKeys(statuses.split(","));
   }
 
   @Test

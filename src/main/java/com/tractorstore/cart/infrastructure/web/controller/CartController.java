@@ -5,6 +5,7 @@ import com.tractorstore.cart.application.port.in.GetCartUseCase;
 import com.tractorstore.cart.application.port.in.RemoveCartItemUseCase;
 import com.tractorstore.cart.infrastructure.web.dto.AddCartItemRequest;
 import com.tractorstore.cart.infrastructure.web.dto.CartResponse;
+import com.tractorstore.cart.infrastructure.web.dto.MiniCartResponse;
 import com.tractorstore.cart.infrastructure.web.mapper.CartDtoMapper;
 import com.tractorstore.shared.infrastructure.web.ApiError;
 import com.tractorstore.shared.infrastructure.web.InputPatterns;
@@ -82,6 +83,28 @@ class CartController {
   CartResponse cart(HttpServletRequest request, HttpServletResponse response) {
     UUID session = sessionCookies.resolveOrIssue(request, response);
     return CartDtoMapper.response(getCart.get(session));
+  }
+
+  @GetMapping(CartPaths.MINI)
+  @Operation(
+      summary = "Mini cart",
+      description =
+          "Number of units in the session cart, the same value as totalItems of the full cart (0"
+              + " if empty). Without a valid ts_session cookie it issues one.")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Units in the cart",
+      headers =
+          @Header(
+              name = "Set-Cookie",
+              description = "ts_session, only when the request had no valid one"))
+  @ApiResponse(
+      responseCode = "500",
+      description = "Unexpected error",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  MiniCartResponse mini(HttpServletRequest request, HttpServletResponse response) {
+    UUID session = sessionCookies.resolveOrIssue(request, response);
+    return new MiniCartResponse(getCart.get(session).totalItems());
   }
 
   @PostMapping(CartPaths.ITEMS)

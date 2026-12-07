@@ -471,4 +471,45 @@ class CartApiIT {
 
     assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("CL-01-GR", 1));
   }
+
+  // --- P3: GET /mini ---
+
+  @Test
+  void miniCartHasTheSameTotalItemsAsTheFullCart() {
+    UUID session = UUID.randomUUID();
+    CartTestData.seedLine(jdbc, session, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, session, "CL-02-BL", 1, T0.plusSeconds(1));
+
+    client
+        .get()
+        .uri(CART + "/mini")
+        .cookie("ts_session", session.toString())
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .json("{ \"totalItems\": 3 }", JsonCompareMode.STRICT);
+    client
+        .get()
+        .uri(CART)
+        .cookie("ts_session", session.toString())
+        .exchange()
+        .expectBody()
+        .jsonPath("$.totalItems")
+        .isEqualTo(3);
+  }
+
+  @Test
+  void miniCartWithoutCookieIsZeroAndIssuesTheSession() {
+    client
+        .get()
+        .uri(CART + "/mini")
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .expectHeader()
+        .value(HttpHeaders.SET_COOKIE, value -> assertThat(value).matches(COOKIE))
+        .expectBody()
+        .json("{ \"totalItems\": 0 }", JsonCompareMode.STRICT);
+  }
 }

@@ -5,6 +5,7 @@ public final class CartPaths {
 
   public static final String BASE = "/api/v1/cart";
   public static final String ITEMS = "/items";
+  public static final String MINI = "/mini";
 
   private CartPaths() {}
 }

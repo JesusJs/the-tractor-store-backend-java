@@ -331,4 +331,42 @@ class CartControllerTest {
 
     verifyNoInteractions(removeItem);
   }
+
+  // --- GET /mini (US3) ---
+
+  @Test
+  void should_returnOnlyTheTotalItems_when_gettingTheMiniCart() throws Exception {
+    when(getCart.get(any()))
+        .thenReturn(
+            new CartView(
+                List.of(
+                    new CartView.Item(
+                        "CL-01", "CL-01-GR", "A", "B", new BigDecimal("5700"), 2, "x"),
+                    new CartView.Item(
+                        "CL-02", "CL-02-BL", "C", "D", new BigDecimal("100"), 1, "y")),
+                3,
+                new BigDecimal("11500.00"),
+                new BigDecimal("2415.00"),
+                new BigDecimal("13915.00")));
+
+    mvc.perform(get(CART + "/mini").cookie(new Cookie("ts_session", VALID)))
+        .andExpect(status().isOk())
+        .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
+        .andExpect(content().json("{\"totalItems\":3}", JsonCompareMode.STRICT));
+  }
+
+  @Test
+  void should_issueACookieAndReturnZero_when_miniCartHasNoCookie() throws Exception {
+    String setCookie =
+        mvc.perform(get(CART + "/mini"))
+            .andExpect(status().isOk())
+            .andExpect(content().json("{\"totalItems\":0}", JsonCompareMode.STRICT))
+            .andReturn()
+            .getResponse()
+            .getHeader(HttpHeaders.SET_COOKIE);
+
+    assertThat(setCookie).matches(SET_COOKIE);
+    assertThat(sessionPassedToTheUseCase().toString())
+        .isEqualTo(setCookie.substring("ts_session=".length(), setCookie.indexOf(';')));
+  }
 }

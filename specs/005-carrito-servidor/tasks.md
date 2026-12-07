@@ -165,12 +165,12 @@ y las cuatro rutas documentadas en Swagger UI.
 
 ### Tests for User Story 3 (rojo primero) ⚠️
 
-- [ ] T048 [P] [US3] Ampliar `test/cart/infrastructure/web/controller/CartControllerTest.java`: `GET /api/v1/cart/mini` → 200 `{"totalItems":3}` con la vista simulada de `GetCartUseCase` (2 + 1); sin cookie → `{"totalItems":0}` y `Set-Cookie`; el JSON solo tiene `totalItems` (D5)
-- [ ] T049 [P] [US3] Ampliar `test/cart/CartApiIT.java` con los escenarios 1–2 de P3 (`CL-01-GR` × 2 y `CL-02-BL` × 1 → `{"totalItems":3}`, igual que `totalItems` de `GET /cart`; sin cookie → 0 + cookie) y `test/ApplicationIT.java` (helper `apiDocs()`) con un test que compruebe en `/v3/api-docs` las rutas `/api/v1/cart`, `/api/v1/cart/mini`, `/api/v1/cart/items` y `/api/v1/cart/items/{sku}` bajo la etiqueta `Cart`, con `description` y las respuestas de FR-025
+- [X] T048 [P] [US3] Ampliar `test/cart/infrastructure/web/controller/CartControllerTest.java`: `GET /api/v1/cart/mini` → 200 `{"totalItems":3}` con la vista simulada de `GetCartUseCase` (2 + 1); sin cookie → `{"totalItems":0}` y `Set-Cookie`; el JSON solo tiene `totalItems` (D5)
+- [X] T049 [P] [US3] Ampliar `test/cart/CartApiIT.java` con los escenarios 1–2 de P3 (`CL-01-GR` × 2 y `CL-02-BL` × 1 → `{"totalItems":3}`, igual que `totalItems` de `GET /cart`; sin cookie → 0 + cookie) y `test/ApplicationIT.java` (helper `apiDocs()`) con un test que compruebe en `/v3/api-docs` las rutas `/api/v1/cart`, `/api/v1/cart/mini`, `/api/v1/cart/items` y `/api/v1/cart/items/{sku}` bajo la etiqueta `Cart`, con `description` y las respuestas de FR-025
 
 ### Implementation for User Story 3
 
-- [ ] T050 [US3] Crear `main/cart/infrastructure/web/dto/MiniCartResponse.java` (`record MiniCartResponse(int totalItems)`), añadir `MINI = "/mini"` a `CartPaths` y `GET /mini` en `CartController` reutilizando `GetCartUseCase` (sin caso de uso propio, R12), con `resolveOrIssue` antes y `@Operation`/`@ApiResponse` 200/500 (depende de T028)
+- [X] T050 [US3] Crear `main/cart/infrastructure/web/dto/MiniCartResponse.java` (`record MiniCartResponse(int totalItems)`), añadir `MINI = "/mini"` a `CartPaths` y `GET /mini` en `CartController` reutilizando `GetCartUseCase` (sin caso de uso propio, R12), con `resolveOrIssue` antes y `@Operation`/`@ApiResponse` 200/500 (depende de T028)
 - [ ] T051 [US3] `./mvnw verify` en verde (T048–T049); quickstart §6 a mano y Swagger UI en `http://localhost:5271/swagger-ui.html` con las cuatro rutas, descripción, respuestas y errores (FR-025)
 
 **Checkpoint**: las tres historias funcionan y están documentadas.
