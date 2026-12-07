@@ -117,7 +117,7 @@ Stock            { sku: string; stock: number }
 CartItem         { productId: string; variantId: string /* SKU */; productName: string; variantName: string;
                    price: number; quantity: number; image: string }
 Cart             { items: CartItem[]; totalItems: number; subTotal: number; tax: number; total: number }
-                 // carrito vacío → { items: [], totalItems: 0, subTotal: 0, tax: 0, total: 0 }
+                 // carrito vacío → { items: [], totalItems: 0, subTotal: 0.00, tax: 0.00, total: 0.00 }
 MiniCart         { totalItems: number }
 AddItemBody      { sku: string }  /* otros campos (quantity, price…) se ignoran */
 OrderPayloadItem { productId: string; variantId: string /* SKU */; productName: string; variantName: string;

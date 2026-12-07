@@ -35,7 +35,7 @@ límites, que nace en el dominio. Un **400 de validación o de cuerpo ilegible n
 
 | Caso | Respuesta |
 |---|---|
-| Sesión sin líneas, sin cookie o con cookie inválida | 200 `{ "items": [], "totalItems": 0, "subTotal": 0, "tax": 0, "total": 0 }` |
+| Sesión sin líneas, sin cookie o con cookie inválida | 200 `{ "items": [], "totalItems": 0, "subTotal": 0.00, "tax": 0.00, "total": 0.00 }` |
 | Sesión con líneas | 200 `Cart` con las líneas y totales |
 | BD caída | 500 `INTERNAL_ERROR` |
 
