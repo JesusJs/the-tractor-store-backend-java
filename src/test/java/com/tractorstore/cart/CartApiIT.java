@@ -17,6 +17,8 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -176,6 +178,28 @@ class CartApiIT {
         .json(EMPTY);
   }
 
+  @Test
+  void anotherSessionCannotModifyTheCartOfTheOwner() {
+    UUID owner = UUID.randomUUID();
+    UUID intruder = UUID.randomUUID();
+    CartTestData.seedLine(jdbc, owner, FIRST_SKU, 2, T0);
+    CartTestData.seedLine(jdbc, owner, SECOND_SKU, 1, T0.plusSeconds(1));
+    var before = CartTestData.lines(jdbc, owner);
+
+    // Same SKUs as the owner's lines: the other session acts on its own cart, not on the owner's.
+    post(intruder, body(FIRST_SKU))
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .jsonPath("$.totalItems")
+        .isEqualTo(1);
+    delete(intruder, SECOND_SKU).expectStatus().isOk();
+    delete(intruder, FIRST_SKU).expectStatus().isOk().expectBody().json(EMPTY);
+
+    assertThat(CartTestData.lines(jdbc, owner)).isEqualTo(before);
+    assertThat(CartTestData.lines(jdbc, intruder)).isEmpty();
+  }
+
   private String issueSession() {
     String setCookie =
         client
@@ -187,6 +211,10 @@ class CartApiIT {
             .getFirst(HttpHeaders.SET_COOKIE);
     assertThat(setCookie).matches(COOKIE);
     return setCookie.substring("ts_session=".length(), setCookie.indexOf(';'));
+  }
+
+  private static UUID sessionOf(String setCookie) {
+    return UUID.fromString(setCookie.substring("ts_session=".length(), setCookie.indexOf(';')));
   }
 
   // --- P2: POST /items and DELETE /items/{sku} ---
@@ -349,7 +377,9 @@ class CartApiIT {
     assertThat(CartTestData.lines(jdbc, session)).isEqualTo(before);
 
     post(session, body(FIRST_SKU)).expectStatus().isOk();
-    assertThat(CartTestData.lines(jdbc, session)).hasSize(50);
+    assertThat(CartTestData.lines(jdbc, session))
+        .hasSize(50)
+        .contains(Map.of("sku", FIRST_SKU, "quantity", 2));
   }
 
   @Test
@@ -397,8 +427,7 @@ class CartApiIT {
             .getFirst(HttpHeaders.SET_COOKIE);
 
     assertThat(setCookie).matches(COOKIE);
-    UUID session =
-        UUID.fromString(setCookie.substring("ts_session=".length(), setCookie.indexOf(';')));
+    UUID session = sessionOf(setCookie);
     assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 1));
   }
 
@@ -450,14 +479,60 @@ class CartApiIT {
     delete(session, FIRST_SKU).expectStatus().isOk().expectBody().json(EMPTY);
   }
 
-  @Test
-  void deletingAnInvalidSkuIs400() {
-    delete(UUID.randomUUID(), "X".repeat(21))
+  @ParameterizedTest
+  @ValueSource(strings = {"XXXXXXXXXXXXXXXXXXXXX", "CL_01", "CL.01"})
+  void deletingAnInvalidSkuIs400WithoutCookieAndWithoutEchoingIt(String sku) {
+    client
+        .delete()
+        .uri(ITEMS + "/" + sku)
+        .exchange()
         .expectStatus()
         .isBadRequest()
-        .expectBody()
-        .jsonPath("$.code")
-        .isEqualTo("VALIDATION_ERROR");
+        .expectHeader()
+        .doesNotExist(HttpHeaders.SET_COOKIE)
+        .expectBody(String.class)
+        .value(body -> assertThat(body).contains("VALIDATION_ERROR").doesNotContain(sku));
+  }
+
+  // P2-14: a cookie that is not a UUID is replaced, on POST and DELETE too
+  @Test
+  void postWithAnInvalidCookieIssuesANewSessionAndActsOnIt() {
+    String setCookie =
+        client
+            .post()
+            .uri(ITEMS)
+            .contentType(MediaType.APPLICATION_JSON)
+            .cookie("ts_session", "no-uuid")
+            .body(body(FIRST_SKU))
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .returnResult()
+            .getResponseHeaders()
+            .getFirst(HttpHeaders.SET_COOKIE);
+
+    assertThat(setCookie).matches(COOKIE).doesNotContain("no-uuid");
+    UUID session = sessionOf(setCookie);
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 1));
+  }
+
+  @Test
+  void deleteWithAnInvalidCookieIssuesANewSession() {
+    String setCookie =
+        client
+            .delete()
+            .uri(ITEMS + "/" + FIRST_SKU)
+            .cookie("ts_session", "no-uuid")
+            .exchange()
+            .expectStatus()
+            .isOk()
+            .expectBody()
+            .json(EMPTY)
+            .returnResult()
+            .getResponseHeaders()
+            .getFirst(HttpHeaders.SET_COOKIE);
+
+    assertThat(setCookie).matches(COOKIE).doesNotContain("no-uuid");
   }
 
   @Test
