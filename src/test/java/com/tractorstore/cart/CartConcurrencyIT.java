@@ -1,5 +1,7 @@
 package com.tractorstore.cart;
 
+import static com.tractorstore.cart.CartTestData.FIRST_SKU;
+import static com.tractorstore.cart.CartTestData.SECOND_SKU;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tractorstore.TestcontainersConfiguration;
@@ -46,11 +48,11 @@ class CartConcurrencyIT {
   void twoSimultaneousAddsOfTheSameSkuLeaveTwoUnits() throws Exception {
     UUID session = UUID.randomUUID();
 
-    List<Integer> statuses = raceAdds(session, "CL-01-GR", "CL-01-GR");
+    List<Integer> statuses = raceAdds(session, FIRST_SKU, FIRST_SKU);
 
     assertThat(statuses).containsExactly(200, 200);
     assertThat(CartTestData.lines(jdbc, session))
-        .containsExactly(Map.of("sku", "CL-01-GR", "quantity", 2));
+        .containsExactly(Map.of("sku", FIRST_SKU, "quantity", 2));
   }
 
   @RepeatedTest(5)
@@ -59,7 +61,7 @@ class CartConcurrencyIT {
     IntStream.rangeClosed(1, 49)
         .forEach(i -> CartTestData.seedLine(jdbc, session, "OLD-" + i, 1, T0.plusSeconds(i)));
 
-    List<Integer> statuses = raceAdds(session, "CL-01-GR", "AU-07-YE");
+    List<Integer> statuses = raceAdds(session, FIRST_SKU, SECOND_SKU);
 
     assertThat(statuses).containsExactlyInAnyOrder(200, 400);
     assertThat(CartTestData.lines(jdbc, session)).hasSize(50);
@@ -89,7 +91,8 @@ class CartConcurrencyIT {
       UUID session, String sku, CountDownLatch ready, CountDownLatch start) {
     return () -> {
       ready.countDown();
-      start.await();
+      // Bounded like every other wait: a failed main thread must not leave this one parked.
+      assertThat(start.await(10, TimeUnit.SECONDS)).isTrue();
       return client
           .post()
           .uri("/api/v1/cart/items")

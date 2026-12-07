@@ -1,10 +1,16 @@
 package com.tractorstore.cart;
 
+import static com.tractorstore.cart.CartTestData.FIRST_SKU;
+import static com.tractorstore.cart.CartTestData.SECOND_SKU;
+import static com.tractorstore.cart.CartTestData.THIRD_SKU;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tractorstore.TestcontainersConfiguration;
+import com.tractorstore.cart.CartTestData.SeededVariant;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -103,10 +109,13 @@ class CartApiIT {
   @Test
   void savedCartIsReturnedInFirstAddedOrderWithTheRealVariantPriceAndTotals() {
     UUID session = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 2, T0);
-    CartTestData.seedLine(jdbc, session, "AU-07-YE", 1, T0.plusSeconds(1));
+    SeededVariant first = CartTestData.variant(jdbc, FIRST_SKU);
+    SeededVariant second = CartTestData.variant(jdbc, SECOND_SKU);
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 2, T0);
+    CartTestData.seedLine(jdbc, session, SECOND_SKU, 1, T0.plusSeconds(1));
+    BigDecimal[] amounts =
+        CartTestData.amounts(first.price().multiply(BigDecimal.TWO).add(second.price()));
 
-    // subTotal = 5700 × 2 + 5000 × 1 = 16400; tax = 16400 × 0.21 = 3444; total = 19844
     client
         .get()
         .uri(CART)
@@ -121,30 +130,40 @@ class CartApiIT {
             """
             {
               "items": [
-                { "productId": "CL-01", "variantId": "CL-01-GR", "price": 5700, "quantity": 2,
-                  "image": "https://blueprint.the-tractor.store/cdn/img/product/400/CL-01-GR.webp" },
-                { "productId": "AU-07", "variantId": "AU-07-YE", "price": 5000, "quantity": 1,
-                  "image": "https://blueprint.the-tractor.store/cdn/img/product/400/AU-07-YE.webp" }
+                { "productId": "%s", "variantId": "%s", "price": %s, "quantity": 2, "image": "%s" },
+                { "productId": "%s", "variantId": "%s", "price": %s, "quantity": 1, "image": "%s" }
               ],
               "totalItems": 3,
-              "subTotal": 16400.00,
-              "tax": 3444.00,
-              "total": 19844.00
+              "subTotal": %s,
+              "tax": %s,
+              "total": %s
             }
-            """,
+            """
+                .formatted(
+                    first.productId(),
+                    first.sku(),
+                    first.price().toPlainString(),
+                    first.image(),
+                    second.productId(),
+                    second.sku(),
+                    second.price().toPlainString(),
+                    second.image(),
+                    amounts[0].toPlainString(),
+                    amounts[1].toPlainString(),
+                    amounts[2].toPlainString()),
             JsonCompareMode.LENIENT)
         .jsonPath("$.items.length()")
         .isEqualTo(2)
         .jsonPath("$.items[0].productName")
-        .isEqualTo("Heritage Workhorse")
+        .isEqualTo(first.productName())
         .jsonPath("$.items[1].productName")
-        .isEqualTo("Verde Voyager");
+        .isEqualTo(second.productName());
   }
 
   @Test
   void anotherCookieSeesItsOwnEmptyCart() {
     UUID owner = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, owner, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, owner, FIRST_SKU, 2, T0);
 
     client
         .get()
@@ -206,52 +225,55 @@ class CartApiIT {
   void addingTheSameSkuTwiceSumsUnitsWithoutDuplicatingTheLine() {
     UUID session = UUID.randomUUID();
 
-    post(session, body("CL-01-GR")).expectStatus().isOk();
-    post(session, body("CL-01-GR"))
+    post(session, body(FIRST_SKU)).expectStatus().isOk();
+    post(session, body(FIRST_SKU))
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.items.length()")
         .isEqualTo(1)
         .jsonPath("$.items[0].variantId")
-        .isEqualTo("CL-01-GR")
+        .isEqualTo(FIRST_SKU)
         .jsonPath("$.items[0].quantity")
         .isEqualTo(2)
         .jsonPath("$.totalItems")
         .isEqualTo(2);
 
-    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("CL-01-GR", 2));
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 2));
   }
 
   @Test
   void addingAnotherSkuKeepsFirstAddedOrderAndTotals() {
     UUID session = UUID.randomUUID();
 
-    post(session, body("CL-01-GR")).expectStatus().isOk();
-    post(session, body("AU-07-YE")).expectStatus().isOk();
-    // subTotal = 5700 × 2 + 5000 = 16400; total = 16400 × 1.21 = 19844
-    post(session, body("CL-01-GR"))
+    post(session, body(FIRST_SKU)).expectStatus().isOk();
+    post(session, body(SECOND_SKU)).expectStatus().isOk();
+    BigDecimal firstPrice = CartTestData.variant(jdbc, FIRST_SKU).price();
+    BigDecimal secondPrice = CartTestData.variant(jdbc, SECOND_SKU).price();
+    BigDecimal[] amounts =
+        CartTestData.amounts(firstPrice.multiply(BigDecimal.TWO).add(secondPrice));
+    post(session, body(FIRST_SKU))
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.items[0].variantId")
-        .isEqualTo("CL-01-GR")
+        .isEqualTo(FIRST_SKU)
         .jsonPath("$.items[1].variantId")
-        .isEqualTo("AU-07-YE")
+        .isEqualTo(SECOND_SKU)
         .jsonPath("$.items[1].price")
-        .isEqualTo(5000.0)
+        .isEqualTo(secondPrice.doubleValue())
         .jsonPath("$.totalItems")
         .isEqualTo(3)
         .jsonPath("$.subTotal")
-        .isEqualTo(16400.00)
+        .isEqualTo(amounts[0].doubleValue())
         .jsonPath("$.total")
-        .isEqualTo(19844.00);
+        .isEqualTo(amounts[2].doubleValue());
   }
 
   @Test
   void unknownOrWronglyCasedSkuIs404AndChangesNothing() {
     UUID session = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 1, T0);
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 1, T0);
     var before = CartTestData.lines(jdbc, session);
 
     post(session, body("XX-99-ZZ"))
@@ -260,7 +282,7 @@ class CartApiIT {
         .expectBody()
         .jsonPath("$.code")
         .isEqualTo("VARIANT_NOT_FOUND");
-    post(session, body("cl-01-gr")).expectStatus().isNotFound();
+    post(session, body(FIRST_SKU.toLowerCase(Locale.ROOT))).expectStatus().isNotFound();
 
     assertThat(CartTestData.lines(jdbc, session)).isEqualTo(before);
   }
@@ -268,9 +290,9 @@ class CartApiIT {
   @Test
   void noStockIs409AndLeavesNoCartRow() {
     UUID session = UUID.randomUUID();
-    CartTestData.setStock(jdbc, "CL-01-GR", 0);
+    CartTestData.setStock(jdbc, FIRST_SKU, 0);
 
-    post(session, body("CL-01-GR"))
+    post(session, body(FIRST_SKU))
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
@@ -287,9 +309,9 @@ class CartApiIT {
   @Test
   void skuWithoutStockRowIs409OutOfStock() {
     UUID session = UUID.randomUUID();
-    CartTestData.deleteStock(jdbc, "CL-01-GR");
+    CartTestData.deleteStock(jdbc, FIRST_SKU);
 
-    post(session, body("CL-01-GR"))
+    post(session, body(FIRST_SKU))
         .expectStatus()
         .isEqualTo(409)
         .expectBody()
@@ -300,23 +322,23 @@ class CartApiIT {
   @Test
   void cartAlreadyHoldingAllTheStockIs409AndKeepsTheLine() {
     UUID session = UUID.randomUUID();
-    CartTestData.setStock(jdbc, "CL-01-GR", 2);
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 2, T0);
+    CartTestData.setStock(jdbc, FIRST_SKU, 2);
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 2, T0);
 
-    post(session, body("CL-01-GR")).expectStatus().isEqualTo(409);
+    post(session, body(FIRST_SKU)).expectStatus().isEqualTo(409);
 
-    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("CL-01-GR", 2));
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 2));
   }
 
   @Test
   void fiftyLinesRejectANewSkuButAcceptAnExistingOne() {
     UUID session = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 1, T0);
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 1, T0);
     IntStream.rangeClosed(1, 49)
         .forEach(i -> CartTestData.seedLine(jdbc, session, "OLD-" + i, 1, T0.plusSeconds(i)));
     var before = CartTestData.lines(jdbc, session);
 
-    post(session, body("AU-07-YE"))
+    post(session, body(SECOND_SKU))
         .expectStatus()
         .isBadRequest()
         .expectBody()
@@ -326,23 +348,23 @@ class CartApiIT {
         .doesNotExist();
     assertThat(CartTestData.lines(jdbc, session)).isEqualTo(before);
 
-    post(session, body("CL-01-GR")).expectStatus().isOk();
+    post(session, body(FIRST_SKU)).expectStatus().isOk();
     assertThat(CartTestData.lines(jdbc, session)).hasSize(50);
   }
 
   @Test
   void lineWith99UnitsIs400AndKeepsItsQuantity() {
     UUID session = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 99, T0);
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 99, T0);
 
-    post(session, body("CL-01-GR"))
+    post(session, body(FIRST_SKU))
         .expectStatus()
         .isBadRequest()
         .expectBody()
         .jsonPath("$.code")
         .isEqualTo("VALIDATION_ERROR");
 
-    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("CL-01-GR", 99));
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 99));
   }
 
   @Test
@@ -366,7 +388,7 @@ class CartApiIT {
             .post()
             .uri(ITEMS)
             .contentType(MediaType.APPLICATION_JSON)
-            .body(body("CL-01-GR"))
+            .body(body(FIRST_SKU))
             .exchange()
             .expectStatus()
             .isOk()
@@ -377,39 +399,39 @@ class CartApiIT {
     assertThat(setCookie).matches(COOKIE);
     UUID session =
         UUID.fromString(setCookie.substring("ts_session=".length(), setCookie.indexOf(';')));
-    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("CL-01-GR", 1));
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 1));
   }
 
   @Test
   @DisplayName("regresión: quitar un SKU no vacía el resto del carrito")
   void removingASkuKeepsTheOtherLines() {
     UUID session = UUID.randomUUID();
-    post(session, body("CL-01-GR")).expectStatus().isOk();
-    post(session, body("CL-01-GR")).expectStatus().isOk();
-    post(session, body("AU-07-YE")).expectStatus().isOk();
+    post(session, body(FIRST_SKU)).expectStatus().isOk();
+    post(session, body(FIRST_SKU)).expectStatus().isOk();
+    post(session, body(SECOND_SKU)).expectStatus().isOk();
 
-    delete(session, "CL-01-GR")
+    delete(session, FIRST_SKU)
         .expectStatus()
         .isOk()
         .expectBody()
         .jsonPath("$.items.length()")
         .isEqualTo(1)
         .jsonPath("$.items[0].variantId")
-        .isEqualTo("AU-07-YE")
+        .isEqualTo(SECOND_SKU)
         .jsonPath("$.items[0].quantity")
         .isEqualTo(1)
         .jsonPath("$.totalItems")
         .isEqualTo(1);
 
-    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("AU-07-YE", 1));
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(SECOND_SKU, 1));
   }
 
   @Test
   void deletingAnAbsentSkuIs200WithTheCartUnchanged() {
     UUID session = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 2, T0);
 
-    delete(session, "AU-07-YE")
+    delete(session, SECOND_SKU)
         .expectStatus()
         .isOk()
         .expectBody()
@@ -417,15 +439,15 @@ class CartApiIT {
         .isEqualTo(2);
     delete(session, "XX-99-ZZ").expectStatus().isOk();
 
-    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("CL-01-GR", 2));
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 2));
   }
 
   @Test
   void deletingTheLastSkuLeavesTheEmptyCart() {
     UUID session = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 2, T0);
 
-    delete(session, "CL-01-GR").expectStatus().isOk().expectBody().json(EMPTY);
+    delete(session, FIRST_SKU).expectStatus().isOk().expectBody().json(EMPTY);
   }
 
   @Test
@@ -453,7 +475,7 @@ class CartApiIT {
   @Test
   void placingAnOrderDoesNotEmptyTheServerCart() {
     UUID session = UUID.randomUUID();
-    post(session, body("CL-01-GR")).expectStatus().isOk();
+    post(session, body(FIRST_SKU)).expectStatus().isOk();
 
     client
         .post()
@@ -463,13 +485,14 @@ class CartApiIT {
         .body(
             """
             { "firstName": "Ada", "lastName": "Lovelace", "storeId": "store-a",
-              "items": [ { "variantId": "CL-01-GR", "quantity": 1 } ] }
-            """)
+              "items": [ { "variantId": "%s", "quantity": 1 } ] }
+            """
+                .formatted(FIRST_SKU))
         .exchange()
         .expectStatus()
         .isCreated();
 
-    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected("CL-01-GR", 1));
+    assertThat(CartTestData.lines(jdbc, session)).isEqualTo(expected(FIRST_SKU, 1));
   }
 
   // --- P3: GET /mini ---
@@ -477,8 +500,8 @@ class CartApiIT {
   @Test
   void miniCartHasTheSameTotalItemsAsTheFullCart() {
     UUID session = UUID.randomUUID();
-    CartTestData.seedLine(jdbc, session, "CL-01-GR", 2, T0);
-    CartTestData.seedLine(jdbc, session, "CL-02-BL", 1, T0.plusSeconds(1));
+    CartTestData.seedLine(jdbc, session, FIRST_SKU, 2, T0);
+    CartTestData.seedLine(jdbc, session, THIRD_SKU, 1, T0.plusSeconds(1));
 
     client
         .get()
