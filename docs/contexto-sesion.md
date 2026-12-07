@@ -40,11 +40,11 @@ Fechas del backlog acordadas el 2026-11-26, sujetas a confirmación con el mento
      migrar `SONAR_TOKEN` del token personal (caduca el 2027-01-02) a un usuario técnico con *Execute Analysis*
      solo en este proyecto, en Actions y en Dependabot. Hasta entonces los PR de Dependabot no pasan el análisis
      (`TESTING.md` §Acciones de CI fijadas por SHA).
-   - [#12](https://github.com/JesusJs/the-tractor-store-backend-java/issues/12) (2026-12-03, vencida; por
-     replanificar con el mentor): no bloqueantes de la review del PR #9 (S1, J2, J6, J9–J11, J13–J15, regla de estados
+   - [#12](https://github.com/JesusJs/the-tractor-store-backend-java/issues/12) (2026-12-15, sujeta a confirmación
+     del mentor; antes 2026-12-03): no bloqueantes de la review del PR #9 (S1, J2, J6, J9–J11, J13–J15, regla de estados
      efímeros), una casilla por punto.
-   - [#13](https://github.com/JesusJs/the-tractor-store-backend-java/issues/13) (2026-12-03, vencida; por
-     replanificar con el mentor): no bloqueantes de la review del PR #11 (K2–K10, N3–N5).
+   - [#13](https://github.com/JesusJs/the-tractor-store-backend-java/issues/13) (2026-12-15, sujeta a confirmación
+     del mentor; antes 2026-12-03): no bloqueantes de la review del PR #11 (K2–K10, N3–N5).
 2. **005\* `carrito-servidor`** (2026-12-08, sujeta a confirmación con el mentor; antes 2026-12-01; A01): los 4
    endpoints de la guía con `ts_session`, precio real de la variante y stock. Solo backend: el `CartService` del
    front queda fuera ([decisión del mentor en la issue #7](https://github.com/JesusJs/the-tractor-store-backend-java/issues/7#issuecomment-7393819217)). Hasta entonces, en la demo solo
