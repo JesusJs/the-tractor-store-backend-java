@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import testsupport.StockSeed;
 
 /** Shared state of the cart ITs: they commit, so they must leave the migrated data as it was. */
-final class CartTestData {
+public final class CartTestData {
 
   /**
    * Variants of the catalog migration (V3); price, names and image are read from it, not copied.
@@ -62,7 +62,8 @@ final class CartTestData {
     jdbc.update(StockSeed.insert());
   }
 
-  static void seedLine(JdbcTemplate jdbc, UUID session, String sku, int quantity, Instant addedAt) {
+  public static void seedLine(
+      JdbcTemplate jdbc, UUID session, String sku, int quantity, Instant addedAt) {
     jdbc.update("insert into cart_cart (session_id) values (?) on conflict do nothing", session);
     jdbc.update(
         "insert into cart_line (session_id, sku, quantity, added_at) values (?, ?, ?, ?)",

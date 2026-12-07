@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tractorstore.TestcontainersConfiguration;
+import com.tractorstore.cart.CartTestData;
 import com.tractorstore.cart.domain.model.Cart;
 import com.tractorstore.cart.domain.model.CartLine;
 import jakarta.persistence.EntityManager;
@@ -38,16 +39,6 @@ class CartPersistenceIT {
   @Autowired private JdbcTemplate jdbc;
   @Autowired private EntityManager entityManager;
 
-  private void seedLine(UUID session, String sku, int quantity, Instant addedAt) {
-    jdbc.update("insert into cart_cart (session_id) values (?) on conflict do nothing", session);
-    jdbc.update(
-        "insert into cart_line (session_id, sku, quantity, added_at) values (?, ?, ?, ?)",
-        session,
-        sku,
-        quantity,
-        Timestamp.from(addedAt));
-  }
-
   @Test
   void should_findNothing_when_theSessionHasNoRow() {
     assertThat(carts.findBySession(SESSION)).isEmpty();
@@ -55,9 +46,9 @@ class CartPersistenceIT {
 
   @Test
   void should_returnLinesByAddedAtThenSku_when_seededOutOfOrder() {
-    seedLine(SESSION, "CL-02-BL", 1, T0.plusSeconds(1));
-    seedLine(SESSION, "CL-01-GR", 2, T0);
-    seedLine(SESSION, "AU-07-YE", 1, T0.plusSeconds(1));
+    CartTestData.seedLine(jdbc, SESSION, "CL-02-BL", 1, T0.plusSeconds(1));
+    CartTestData.seedLine(jdbc, SESSION, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, SESSION, "AU-07-YE", 1, T0.plusSeconds(1));
 
     Cart cart = carts.findBySession(SESSION).orElseThrow();
 
@@ -71,9 +62,9 @@ class CartPersistenceIT {
 
   @Test
   void should_notSeeTheLinesOfAnotherSession_when_reading() {
-    seedLine(SESSION, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, SESSION, "CL-01-GR", 2, T0);
     UUID other = UUID.fromString("9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d");
-    seedLine(other, "AU-07-YE", 1, T0);
+    CartTestData.seedLine(jdbc, other, "AU-07-YE", 1, T0);
 
     assertThat(carts.findBySession(other).orElseThrow().lines())
         .extracting(CartLine::sku)
@@ -103,7 +94,7 @@ class CartPersistenceIT {
 
   @Test
   void should_returnTheSavedLines_when_lockingOrCreatingAnExistingSession() {
-    seedLine(SESSION, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, SESSION, "CL-01-GR", 2, T0);
 
     assertThat(carts.lockOrCreate(SESSION).lines())
         .containsExactly(new CartLine("CL-01-GR", 2, T0));
@@ -118,7 +109,7 @@ class CartPersistenceIT {
 
   @Test
   void should_returnTheSavedLines_when_lockingAnExistingSession() {
-    seedLine(SESSION, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, SESSION, "CL-01-GR", 2, T0);
 
     assertThat(carts.lock(SESSION).orElseThrow().lines())
         .containsExactly(new CartLine("CL-01-GR", 2, T0));
@@ -126,8 +117,8 @@ class CartPersistenceIT {
 
   @Test
   void should_replaceTheLinesKeepingAddedAt_when_savingInTheSameTransaction() {
-    seedLine(SESSION, "CL-01-GR", 2, T0);
-    seedLine(SESSION, "AU-07-YE", 1, T0.plusSeconds(1));
+    CartTestData.seedLine(jdbc, SESSION, "CL-01-GR", 2, T0);
+    CartTestData.seedLine(jdbc, SESSION, "AU-07-YE", 1, T0.plusSeconds(1));
     Instant now = T0.plusSeconds(60);
 
     Cart cart = carts.lockOrCreate(SESSION);
