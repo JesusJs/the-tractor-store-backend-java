@@ -10,4 +10,7 @@ public interface GetStockUseCase {
    *     stock row
    */
   StockItem get(String sku);
+
+  /** Units left of the SKU; 0 if it has no stock row. */
+  int availableUnits(String sku);
 }

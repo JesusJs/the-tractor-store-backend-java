@@ -38,4 +38,18 @@ class GetStockServiceTest {
         .extracting("code")
         .isEqualTo("VARIANT_NOT_FOUND");
   }
+
+  @Test
+  void availableUnitsAreTheUnitsOfTheStockRow() {
+    when(stock.findBySku("CL-01-GR")).thenReturn(Optional.of(new StockItem("CL-01-GR", 7)));
+
+    assertThat(service.availableUnits("CL-01-GR")).isEqualTo(7);
+  }
+
+  @Test
+  void availableUnitsAreZeroWithoutAStockRow() {
+    when(stock.findBySku("XX-99-ZZ")).thenReturn(Optional.empty());
+
+    assertThat(service.availableUnits("XX-99-ZZ")).isZero();
+  }
 }

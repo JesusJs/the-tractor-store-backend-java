@@ -26,6 +26,12 @@ public class CartEntity {
 
   protected CartEntity() {}
 
+  /** Replaces the lines; Hibernate deletes and reinserts the session's rows (research R3). */
+  public void replaceLines(List<CartLineEmbeddable> newLines) {
+    lines.clear();
+    lines.addAll(newLines);
+  }
+
   public UUID getSessionId() {
     return sessionId;
   }

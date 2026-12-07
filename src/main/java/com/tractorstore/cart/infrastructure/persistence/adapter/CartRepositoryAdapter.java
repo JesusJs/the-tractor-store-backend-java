@@ -30,6 +30,27 @@ class CartRepositoryAdapter implements CartRepository {
     return carts.findWithLinesBySessionId(sessionId).map(CartRepositoryAdapter::toDomain);
   }
 
+  @Override
+  public Cart lockOrCreate(UUID sessionId) {
+    carts.insertIfAbsent(sessionId);
+    return toDomain(carts.findLockedBySessionId(sessionId).orElseThrow());
+  }
+
+  @Override
+  public Optional<Cart> lock(UUID sessionId) {
+    return carts.findLockedBySessionId(sessionId).map(CartRepositoryAdapter::toDomain);
+  }
+
+  @Override
+  public void save(Cart cart) {
+    CartEntity entity = carts.findLockedBySessionId(cart.sessionId()).orElseThrow();
+    entity.replaceLines(
+        cart.lines().stream()
+            .map(line -> new CartLineEmbeddable(line.sku(), line.quantity(), line.addedAt()))
+            .toList());
+    carts.saveAndFlush(entity);
+  }
+
   private static Cart toDomain(CartEntity entity) {
     return Cart.restore(
         entity.getSessionId(),

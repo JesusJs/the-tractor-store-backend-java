@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.tractorstore.shared.error.ConflictException;
+import com.tractorstore.shared.error.InvalidRequestException;
 import com.tractorstore.shared.error.NotFoundException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -67,6 +68,17 @@ class GlobalExceptionHandlerTest {
     MvcResult result =
         expectError(mvc.perform(get("/test/conflict")), 409, "OUT_OF_STOCK")
             .andExpect(jsonPath("$.message").value("Variant AU-08-WH is out of stock"))
+            .andExpect(jsonPath("$.details").doesNotExist())
+            .andReturn();
+
+    expectTraceIdMatchesHeader(result);
+  }
+
+  @Test
+  void businessInvalidRequestBecomes400WithItsCodeAndNoDetails() throws Exception {
+    MvcResult result =
+        expectError(mvc.perform(get("/test/invalid")), 400, "VALIDATION_ERROR")
+            .andExpect(jsonPath("$.message").value("Cart line limit reached"))
             .andExpect(jsonPath("$.details").doesNotExist())
             .andReturn();
 
@@ -283,6 +295,11 @@ class GlobalExceptionHandlerTest {
       throw new TestConflictException("Variant AU-08-WH is out of stock");
     }
 
+    @GetMapping("/test/invalid")
+    String invalid() {
+      throw new TestInvalidException("Cart line limit reached");
+    }
+
     @GetMapping("/test/boom")
     String boom() {
       throw new RuntimeException("SELECT secret FROM x");
@@ -323,6 +340,12 @@ class GlobalExceptionHandlerTest {
   static class TestConflictException extends ConflictException {
     TestConflictException(String message) {
       super("OUT_OF_STOCK", message);
+    }
+  }
+
+  static class TestInvalidException extends InvalidRequestException {
+    TestInvalidException(String message) {
+      super("VALIDATION_ERROR", message);
     }
   }
 }

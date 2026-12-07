@@ -4,6 +4,7 @@ package com.tractorstore.cart.infrastructure.web.controller;
 public final class CartPaths {
 
   public static final String BASE = "/api/v1/cart";
+  public static final String ITEMS = "/items";
 
   private CartPaths() {}
 }

@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.tractorstore.cart.domain.exception.CartLimitExceededException;
+import com.tractorstore.cart.domain.exception.OutOfStockException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class CartTest {
@@ -88,5 +91,141 @@ class CartTest {
   @Test
   void should_rejectEmpty_when_sessionIsNull() {
     assertThatNullPointerException().isThrownBy(() -> Cart.empty(null));
+  }
+
+  // --- add / remove (US2) ---
+
+  private static final Instant NOW = Instant.parse("2026-12-04T12:00:00Z");
+  private static final int PLENTY = 1_000;
+
+  private static Cart fullCart() {
+    return Cart.restore(
+        SESSION,
+        IntStream.rangeClosed(1, Cart.MAX_LINES).mapToObj(i -> line("SKU-" + i, 1, i)).toList());
+  }
+
+  @Test
+  void should_appendANewLineWithOneUnitAndNow_when_addingANewSku() {
+    Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", 2, 0)));
+
+    cart.add("AU-07-YE", PLENTY, NOW);
+
+    assertThat(cart.lines())
+        .containsExactly(line("CL-01-GR", 2, 0), new CartLine("AU-07-YE", 1, NOW));
+  }
+
+  @Test
+  void should_incrementInPlaceKeepingAddedAt_when_addingAPresentSku() {
+    Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", 2, 0), line("AU-07-YE", 1, 1)));
+
+    cart.add("CL-01-GR", PLENTY, NOW);
+
+    assertThat(cart.lines()).containsExactly(line("CL-01-GR", 3, 0), line("AU-07-YE", 1, 1));
+  }
+
+  @Test
+  void should_rejectANewSkuAndKeepTheCart_when_cartHasMaxLines() {
+    Cart cart = fullCart();
+    List<CartLine> before = cart.lines();
+
+    assertThatThrownBy(() -> cart.add("CL-01-GR", PLENTY, NOW))
+        .isInstanceOf(CartLimitExceededException.class)
+        .hasMessage("Cart line limit reached")
+        .extracting("code")
+        .isEqualTo("VALIDATION_ERROR");
+    assertThat(cart.lines()).isEqualTo(before);
+  }
+
+  @Test
+  void should_acceptAPresentSku_when_cartHasMaxLines() {
+    Cart cart = fullCart();
+
+    cart.add("SKU-7", PLENTY, NOW);
+
+    assertThat(cart.lines()).hasSize(Cart.MAX_LINES);
+    assertThat(cart.totalItems()).isEqualTo(Cart.MAX_LINES + 1);
+  }
+
+  @Test
+  void should_rejectAndKeepTheCart_when_lineHasMaxQuantity() {
+    Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", Cart.MAX_QUANTITY, 0)));
+
+    assertThatThrownBy(() -> cart.add("CL-01-GR", PLENTY, NOW))
+        .isInstanceOf(CartLimitExceededException.class)
+        .hasMessage("Line quantity limit reached");
+    assertThat(cart.lines()).containsExactly(line("CL-01-GR", Cart.MAX_QUANTITY, 0));
+  }
+
+  @Test
+  void should_rejectAsOutOfStock_when_noUnitsAreLeft() {
+    Cart cart = Cart.empty(SESSION);
+
+    assertThatThrownBy(() -> cart.add("CL-01-GR", 0, NOW))
+        .isInstanceOf(OutOfStockException.class)
+        .hasMessageContaining("CL-01-GR")
+        .extracting("code")
+        .isEqualTo("OUT_OF_STOCK");
+    assertThat(cart.lines()).isEmpty();
+  }
+
+  @Test
+  void should_rejectAsOutOfStockAndKeepTheLine_when_cartAlreadyHasAllUnits() {
+    Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", 2, 0)));
+
+    assertThatThrownBy(() -> cart.add("CL-01-GR", 2, NOW)).isInstanceOf(OutOfStockException.class);
+    assertThat(cart.lines()).containsExactly(line("CL-01-GR", 2, 0));
+  }
+
+  @Test
+  void should_accept_when_exactlyOneMoreUnitIsLeft() {
+    Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", 2, 0)));
+
+    cart.add("CL-01-GR", 3, NOW);
+
+    assertThat(cart.lines()).containsExactly(line("CL-01-GR", 3, 0));
+  }
+
+  @Test
+  void should_reportTheLimitFirst_when_limitAndStockFailTogether() {
+    Cart full = fullCart();
+    Cart maxed = Cart.restore(SESSION, List.of(line("CL-01-GR", Cart.MAX_QUANTITY, 0)));
+
+    assertThatThrownBy(() -> full.add("CL-01-GR", 0, NOW))
+        .isInstanceOf(CartLimitExceededException.class);
+    assertThatThrownBy(() -> maxed.add("CL-01-GR", 0, NOW))
+        .isInstanceOf(CartLimitExceededException.class);
+  }
+
+  @Test
+  @DisplayName("regresión: quitar un SKU no vacía el resto del carrito")
+  void should_removeOnlyThatSku_when_cartHasSeveralLines() {
+    Cart cart =
+        Cart.restore(
+            SESSION,
+            List.of(line("CL-01-GR", 2, 0), line("AU-07-YE", 1, 1), line("CL-02-BL", 3, 2)));
+
+    cart.remove("CL-01-GR");
+
+    assertThat(cart.lines()).containsExactly(line("AU-07-YE", 1, 1), line("CL-02-BL", 3, 2));
+    assertThat(cart.totalItems()).isEqualTo(4);
+  }
+
+  @Test
+  void should_changeNothing_when_removingAnAbsentSku() {
+    Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", 2, 0)));
+
+    cart.remove("AU-07-YE");
+
+    assertThat(cart.lines()).containsExactly(line("CL-01-GR", 2, 0));
+  }
+
+  @Test
+  void should_beEmpty_when_removingTheLastSku() {
+    Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", 2, 0)));
+
+    cart.remove("CL-01-GR");
+
+    assertThat(cart.lines()).isEmpty();
+    assertThat(cart.totalItems()).isZero();
   }
 }
