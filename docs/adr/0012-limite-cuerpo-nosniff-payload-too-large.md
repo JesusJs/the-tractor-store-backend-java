@@ -63,8 +63,9 @@ El dueño eligió este camino (ADR antes del código) en la sesión del plan de 
 - **Negativas / deuda aceptada:**
   - El contrato tiene un código más que el front no maneja de forma específica: cualquier error lo trata igual. En el flujo normal, el front no envía cuerpos de ese tamaño (el mayor es el `OrderPayload`).
   - Un origen no permitido con un cuerpo grande recibe 413 en vez del 403 de CORS. No afecta al navegador, que tampoco expone esa respuesta a ese origen.
-  - `shared` crece en dos clases. Sigue limitado a lo técnico y transversal, y cualquier otra cosa sigue necesitando ADR.
+  - `shared` crece en tres clases (los dos filtros y `ProdEnvironmentConfiguration`) y un paquete, `shared.infrastructure.config`. Sigue limitado a lo técnico y transversal, y cualquier otra cosa sigue necesitando ADR.
   - El 413 se escribe fuera de `GlobalExceptionHandler`, así que hay **dos** sitios que serializan `ApiError`. Se acepta porque los `@RestControllerAdvice` no ven las excepciones de los filtros. Los dos usan el mismo record y el mismo `JsonMapper`.
+  - **Limitación conocida (nosniff).** Las respuestas que Tomcat genera antes de la cadena de filtros no pasan por `SecurityHeadersFilter` y salen sin `nosniff` ni formato único: los 400 del conector (p. ej. `/api/v1/catalog/%zz` o `%2F` en la ruta) y el 501 de un `Transfer-Encoding` no soportado. Son páginas de Tomcat sin datos de la petición.
   - **Limitación conocida (review 006 #13).** `RequestBodyLimitFilter` solo mide el cuerpo cuando la petición declara `Content-Length` o llega *chunked*. Con HTTP/2 extremo a extremo hasta Tomcat, un cuerpo sin `content-length` no pasaría por ninguna de las dos ramas y entraría sin límite. Hoy no se puede explotar: Tomcat solo sirve HTTP/1.1 (sin `h2c`), y en la 007\* el *ingress* de ACA habla HTTP/1.1 con el contenedor. Si algún día se activa HTTP/2 en la aplicación, la rama sin longitud declarada MUST leer hasta 65 537 bytes como la *chunked*.
 - **Cómo se verifica:**
   - `SecurityHeadersFilterTest` y `RequestBodyLimitFilterTest` (unitarios).

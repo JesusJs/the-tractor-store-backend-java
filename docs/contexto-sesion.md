@@ -1,6 +1,6 @@
 # Contexto de sesión — handoff del backend
 
-Estado a 2026-12-04: en `main` están fusionados los PR #1 (001), #2 (002), #3 (003), #5 (004), #9 (cierre de la 003, 2026-12-01), #11 (continuación de la 004, 2026-12-02), #14 (C10, 2026-12-02) y #17 (006\* `despliegue-local`). Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
+Estado a 2026-12-04: en `main` están fusionados los PR #1 (001), #2 (002), #3 (003), #5 (004), #9 (cierre de la 003, 2026-12-01), #11 (continuación de la 004, 2026-12-02) y #14 (C10, 2026-12-04). Sirve para que cualquiera (el autor u otra persona) retome el proyecto sin historial previo.
 Este documento resume y enlaza; la fuente de verdad sigue siendo la tabla "Fuente de verdad" de `CLAUDE.md`
 (constitución, `docs/api-contract.md`, `docs/backlog.md`, `docs/adr/`, `specs/NNN-*/`).
 

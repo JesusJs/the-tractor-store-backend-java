@@ -42,7 +42,8 @@ scripts/smoke-test.sh
 Recorre *readiness*, catálogo, stock de `CL-01-GR`, sesión (cookie `ts_session` con `Secure`), un
 pedido real y su recibo con la misma sesión. Sale con 0 e imprime `OK`; ante el primer fallo imprime
 `FAILED: <paso> (<motivo>)` y sale con 1. Por defecto apunta a `http://localhost:5271`; otra
-instancia con `BASE_URL=http://host:puerto scripts/smoke-test.sh`.
+instancia con el perfil `prod`, con `BASE_URL=http://host:puerto scripts/smoke-test.sh` (con `dev` falla en
+`session`, porque la cookie no lleva `Secure`).
 
 Cada ejecución crea un pedido y descuenta una unidad de `CL-01-GR`.
 

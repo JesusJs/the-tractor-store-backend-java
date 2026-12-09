@@ -4,7 +4,8 @@
 # first failure prints "FAILED: <step> (<reason>)" to stderr and exits 1. Places one real order.
 #
 #   scripts/smoke-test.sh                                  # local demo (docker compose --profile demo)
-#   BASE_URL=http://127.0.0.1:8080 scripts/smoke-test.sh   # any other running instance
+#   BASE_URL=http://127.0.0.1:8080 scripts/smoke-test.sh   # any other instance with the prod profile
+#                                                          # (with dev the Secure cookie check fails)
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://localhost:5271}"

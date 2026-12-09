@@ -24,6 +24,7 @@ Backend del [Tractor Store](https://micro-frontends.org/tractor-store/) como mon
 | Formatear el código (Google Java Format) | `./mvnw spotless:apply` |
 | Levantar PostgreSQL local | `docker compose up -d postgres` |
 | Arrancar la app en perfil `dev` | `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` |
+| Demo local (imagen + PostgreSQL, perfil `prod`) | `docker compose --profile demo up -d --build` ([`docs/demo-local.md`](docs/demo-local.md)) |
 
 Tipos de test, cobertura y Quality Gate de SonarCloud: [`TESTING.md`](TESTING.md).
 
@@ -57,4 +58,4 @@ En el perfil `prod` no hay valores por defecto: si falta `DB_URL`, `DB_USER` o `
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada PR contra `main` y en cada push a `main`,
 con un job `build` que se detiene en la primera etapa rota: escaneo de secretos (gitleaks, todo el historial) →
 formato → unitarios + arquitectura → integración (con cobertura global ≥ 80 %) → empaquetado → análisis de calidad
-(SonarCloud). Detalle en [`TESTING.md`](TESTING.md).
+(SonarCloud) → imagen Docker (paso Image, suma de capas < 300 MB). Detalle en [`TESTING.md`](TESTING.md).
