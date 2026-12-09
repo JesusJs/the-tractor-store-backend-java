@@ -71,8 +71,13 @@ jobs:
         run: |
           docker build -t tractor-store-backend:ci .
           docker image ls tractor-store-backend:ci
-          size=$(docker history --human=false --format '{{.Size}}' tractor-store-backend:ci | awk '{s+=$1} END {print s}')
+          size=$(docker history --human=false --format '{{.Size}}' tractor-store-backend:ci | awk '{s+=$1} END {printf "%.0f\n", s}')
           echo "Image layers: $size bytes"
+          # Fail closed: an empty, zero or non-integer size must not let the step pass.
+          if ! [[ "$size" =~ ^[0-9]+$ ]] || [ "$size" -eq 0 ]; then
+            echo "::error::Could not measure the image size (got '$size')"
+            exit 1
+          fi
           if [ "$size" -ge 300000000 ]; then
             echo "::error::Image layers add up to $size bytes, the limit is 300000000 (FR-003)"
             exit 1
