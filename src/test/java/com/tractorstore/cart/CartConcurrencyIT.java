@@ -55,6 +55,24 @@ class CartConcurrencyIT {
         .containsExactly(Map.of("sku", FIRST_SKU, "quantity", 2));
   }
 
+  /**
+   * Same race on a cart whose row already exists: the {@code INSERT ... ON CONFLICT} returns at
+   * once, so only the row lock serializes the two adds (the test above, on a new session, passes
+   * without it).
+   */
+  @RepeatedTest(5)
+  void twoSimultaneousAddsOfTheSameSkuOnAnExistingCartLeaveTwoUnits() throws Exception {
+    UUID session = UUID.randomUUID();
+    CartTestData.seedLine(jdbc, session, SECOND_SKU, 1, T0);
+
+    List<Integer> statuses = raceAdds(session, FIRST_SKU, FIRST_SKU);
+
+    assertThat(statuses).containsExactly(200, 200);
+    assertThat(CartTestData.lines(jdbc, session))
+        .containsExactly(
+            Map.of("sku", SECOND_SKU, "quantity", 1), Map.of("sku", FIRST_SKU, "quantity", 2));
+  }
+
   @RepeatedTest(5)
   void twoNewSkusWithOneLineLeftAcceptOnlyOne() throws Exception {
     UUID session = UUID.randomUUID();
