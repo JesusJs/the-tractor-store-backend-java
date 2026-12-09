@@ -204,8 +204,9 @@ class CartTest {
             SESSION,
             List.of(line("CL-01-GR", 2, 0), line("AU-07-YE", 1, 1), line("CL-02-BL", 3, 2)));
 
-    cart.remove("CL-01-GR");
+    boolean removed = cart.remove("CL-01-GR");
 
+    assertThat(removed).isTrue();
     assertThat(cart.lines()).containsExactly(line("AU-07-YE", 1, 1), line("CL-02-BL", 3, 2));
     assertThat(cart.totalItems()).isEqualTo(4);
   }
@@ -214,8 +215,9 @@ class CartTest {
   void should_changeNothing_when_removingAnAbsentSku() {
     Cart cart = Cart.restore(SESSION, List.of(line("CL-01-GR", 2, 0)));
 
-    cart.remove("AU-07-YE");
+    boolean removed = cart.remove("AU-07-YE");
 
+    assertThat(removed).isFalse();
     assertThat(cart.lines()).containsExactly(line("CL-01-GR", 2, 0));
   }
 

@@ -27,8 +27,9 @@ class RemoveCartItemService implements RemoveCartItemUseCase {
         .lock(sessionId)
         .map(
             cart -> {
-              cart.remove(sku);
-              carts.save(cart);
+              if (cart.remove(sku)) {
+                carts.save(cart);
+              }
               return pricing.price(cart);
             })
         .orElseGet(() -> pricing.price(Cart.empty(sessionId)));

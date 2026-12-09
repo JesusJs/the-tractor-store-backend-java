@@ -63,12 +63,14 @@ class RemoveCartItemServiceTest {
   }
 
   @Test
-  void should_keepTheCartWithoutAnError_when_theSkuIsUnknown() {
+  void should_keepTheCartWithoutWriting_when_theSkuIsUnknown() {
     Cart cart = Cart.restore(SESSION, List.of(new CartLine("CL-01-GR", 2, T0)));
     when(carts.lock(SESSION)).thenReturn(Optional.of(cart));
+    when(pricing.price(cart)).thenReturn(PRICED);
 
-    service.remove(SESSION, "XX-99-ZZ");
+    assertThat(service.remove(SESSION, "XX-99-ZZ")).isSameAs(PRICED);
 
     assertThat(cart.lines()).containsExactly(new CartLine("CL-01-GR", 2, T0));
+    verify(carts, never()).save(any());
   }
 }

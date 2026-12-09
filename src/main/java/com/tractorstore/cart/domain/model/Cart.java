@@ -80,9 +80,15 @@ public final class Cart {
     lines = List.copyOf(updated);
   }
 
-  /** Removes the whole line of {@code sku}; does nothing if it is not in the cart. */
-  public void remove(String sku) {
+  /**
+   * Removes the whole line of {@code sku}; does nothing if it is not in the cart.
+   *
+   * @return whether a line was removed
+   */
+  public boolean remove(String sku) {
+    int before = lines.size();
     lines = lines.stream().filter(line -> !line.sku().equals(sku)).toList();
+    return lines.size() < before;
   }
 
   private int indexOf(String sku) {
