@@ -45,13 +45,17 @@ class RequestLimitsIT {
 
   @LocalServerPort private int port;
 
-  /** Success, error, actuator and a CORS rejection (ADR 0012, review 006 #5). */
+  /**
+   * Success, error, actuator and a CORS rejection (ADR 0012, review 006 #5). Also a 404 that Tomcat
+   * sends to /error before any filter runs (ERROR dispatch). The header must come exactly once.
+   */
   @ParameterizedTest
   @CsvSource({
     "/api/v1/catalog/stores, , 200",
     "/api/v1/catalog/products/XX-99, , 404",
     "/actuator/health/readiness, , 200",
-    "/api/v1/catalog/stores, http://evil.example, 403"
+    "/api/v1/catalog/stores, http://evil.example, 403",
+    "/WEB-INF/web.xml, , 404"
   })
   void everyResponseCarriesNosniff(String path, String origin, int status) throws Exception {
     HttpRequest.Builder builder = request(path).GET();
@@ -61,7 +65,7 @@ class RequestLimitsIT {
     HttpResponse<String> response = send(builder);
 
     assertThat(response.statusCode()).isEqualTo(status);
-    assertThat(response.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
+    assertThat(response.headers().allValues("X-Content-Type-Options")).containsExactly("nosniff");
   }
 
   /** The body reaches MVC whole: {@code {}} padded to the limit is a validation error, not 413. */

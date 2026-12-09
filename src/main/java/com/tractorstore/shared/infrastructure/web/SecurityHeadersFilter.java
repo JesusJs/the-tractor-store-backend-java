@@ -29,4 +29,13 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
     response.setHeader(HEADER, VALUE);
     chain.doFilter(request, response);
   }
+
+  /**
+   * Also on ERROR dispatches: a request that Tomcat rejects before the chain (for example a path
+   * under /WEB-INF) only reaches the filters when it is forwarded to /error.
+   */
+  @Override
+  protected boolean shouldNotFilterErrorDispatch() {
+    return false;
+  }
 }
