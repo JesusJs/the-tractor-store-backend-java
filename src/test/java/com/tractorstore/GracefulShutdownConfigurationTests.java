@@ -32,6 +32,8 @@ class GracefulShutdownConfigurationTests {
     assertThat(effective(files, "spring.task.execution.shutdown.await-termination-period"))
         .isEqualTo("10s");
     assertThat(effective(files, "spring.lifecycle.timeout-per-shutdown-phase")).isEqualTo("10s");
+    // FR-014: graceful is the default since Boot 3.4; no profile may switch it to immediate.
+    assertThat(effective(files, "server.shutdown")).isIn(null, "graceful");
   }
 
   private static List<List<PropertySource<?>>> filesFor(String profiles) throws IOException {
