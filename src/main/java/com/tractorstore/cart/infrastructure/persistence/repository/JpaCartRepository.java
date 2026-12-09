@@ -24,7 +24,11 @@ public interface JpaCartRepository extends JpaRepository<CartEntity, UUID> {
       nativeQuery = true)
   void insertIfAbsent(@Param("sessionId") UUID sessionId);
 
-  /** {@code SELECT ... FOR UPDATE} on the session row; its lines load in the same transaction. */
+  /**
+   * Locks the session row; its lines load in the same transaction. On PostgreSQL, Hibernate emits
+   * {@code SELECT ... FOR NO KEY UPDATE} for {@code PESSIMISTIC_WRITE}: it serializes the writers of
+   * the same session just as {@code FOR UPDATE} would.
+   */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<CartEntity> findLockedBySessionId(UUID sessionId);
 }

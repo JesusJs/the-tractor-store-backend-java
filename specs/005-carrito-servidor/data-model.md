@@ -59,8 +59,8 @@ formato). El de 400 es fijo y no refleja nada recibido.
 
 ```java
 Optional<Cart> findBySession(UUID sessionId);        // lectura, sin bloqueo
-Cart lockOrCreate(UUID sessionId);                    // INSERT … ON CONFLICT DO NOTHING + FOR UPDATE (R2)
-Optional<Cart> lock(UUID sessionId);                  // FOR UPDATE, sin crear
+Cart lockOrCreate(UUID sessionId);                    // INSERT … ON CONFLICT DO NOTHING + FOR NO KEY UPDATE (R2)
+Optional<Cart> lock(UUID sessionId);                  // FOR NO KEY UPDATE, sin crear
 void save(Cart cart);                                 // reemplaza las líneas de la sesión
 ```
 

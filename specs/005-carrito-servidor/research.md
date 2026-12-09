@@ -22,11 +22,12 @@ en el código de `main` (2026-12-04) salvo que se diga otra cosa.
 - **Decisión**: bloqueo pesimista por sesión. `AddCartItemService`, en su transacción, llama a
   `CartRepository.lockOrCreate(session)`. El adaptador ejecuta
   `INSERT INTO cart_cart (session_id) VALUES (:s) ON CONFLICT DO NOTHING` y después
-  `SELECT … FROM cart_cart WHERE session_id = :s FOR UPDATE` (Spring Data `@Lock(PESSIMISTIC_WRITE)`),
-  y carga las líneas. El dominio aplica la regla y el adaptador guarda. `RemoveCartItemService` usa
+  `SELECT … FROM cart_cart WHERE session_id = :s FOR NO KEY UPDATE` (Spring Data
+  `@Lock(PESSIMISTIC_WRITE)`; en PostgreSQL Hibernate emite `FOR NO KEY UPDATE`, no `FOR UPDATE`,
+  comprobado en el log SQL el 2026-12-09), y carga las líneas. El dominio aplica la regla y el adaptador guarda. `RemoveCartItemService` usa
   `lock(session)`, que bloquea sin crear: si no hay carrito, no escribe nada.
 - **Razón**: en `READ COMMITTED` (el nivel por defecto), el segundo `INSERT … ON CONFLICT` espera al
-  commit del primero, y el `SELECT … FOR UPDATE` espera al bloqueo y después lee las líneas ya
+  commit del primero, y el `SELECT … FOR NO KEY UPDATE` espera al bloqueo y después lee las líneas ya
   confirmadas. Así dos añadidos del mismo SKU dejan cantidad 2. Además protege el límite de 50
   líneas con dos SKUs nuevos a la vez, y las reglas siguen en el agregado (FR-014). El bloqueo es de
   una fila por sesión, sin contención entre sesiones distintas.
@@ -55,7 +56,7 @@ en el código de `main` (2026-12-04) salvo que se diga otra cosa.
   de `CartLineEmbeddable (sku, quantity, addedAt)`. Sin `@OrderColumn`: el orden lo da `added_at`
   (R4). El adaptador mapea entidad ↔ `Cart` en los dos sentidos. El `Jpa*Repository` tiene un
   `@Modifying @Query(nativeQuery = true)` para el `INSERT … ON CONFLICT DO NOTHING` y un método
-  `@Lock(PESSIMISTIC_WRITE)` para el `SELECT … FOR UPDATE`.
+  `@Lock(PESSIMISTIC_WRITE)` para el `SELECT … FOR NO KEY UPDATE`.
 - **Razón**: es el mismo patrón que `OrderEntity`/`order_line`, y cumple la regla ArchUnit de
   prefijos (`@ElementCollection` con `@CollectionTable` explícita). Al cambiar la colección,
   Hibernate borra y vuelve a insertar las líneas de la sesión. Con un máximo de 50 líneas el coste

@@ -18,7 +18,7 @@ rutas de la guía:
   carrito, sin depender de `order`.
 - **P2** `POST /api/v1/cart/items` y `DELETE /api/v1/cart/items/{sku}`: una transacción por
   operación que **bloquea la fila `cart_cart` de la sesión** (`INSERT … ON CONFLICT DO NOTHING` +
-  `SELECT … FOR UPDATE`). Así los añadidos simultáneos de una misma sesión se serializan y las
+  `SELECT … FOR NO KEY UPDATE`). Así los añadidos simultáneos de una misma sesión se serializan y las
   reglas de suma, límites (50 líneas / 99 unidades) y stock viven en el agregado `Cart`, Java puro
   (FR-014). El stock se lee con una operación nueva **de solo lectura** de `inventory.api`
   (`availableUnits`, D3). El descuento existente no cambia.
@@ -203,5 +203,5 @@ a `shared.infrastructure.config`.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| Tabla `cart_cart` con solo `session_id` y bloqueo `SELECT … FOR UPDATE` por sesión | FR-008/SC-005 (dos añadidos simultáneos → cantidad 2) y el límite de 50 líneas con dos SKUs nuevos a la vez, manteniendo las reglas en el dominio (FR-014) | Un `UPSERT … quantity + 1` atómico en SQL saca límites y stock del dominio y no protege el límite de líneas; el bloqueo optimista con `@Version` exige lógica de reintento; `pg_advisory_xact_lock` es SQL nativo opaco (R2) |
+| Tabla `cart_cart` con solo `session_id` y bloqueo `SELECT … FOR NO KEY UPDATE` por sesión | FR-008/SC-005 (dos añadidos simultáneos → cantidad 2) y el límite de 50 líneas con dos SKUs nuevos a la vez, manteniendo las reglas en el dominio (FR-014) | Un `UPSERT … quantity + 1` atómico en SQL saca límites y stock del dominio y no protege el límite de líneas; el bloqueo optimista con `@Version` exige lógica de reintento; `pg_advisory_xact_lock` es SQL nativo opaco (R2) |
 | `ClockConfiguration` nueva en `shared.infrastructure.config` (amplía la lista cerrada del principio II en la 1.5.0) | `cart` necesita un reloj para `addedAt` y un segundo bean `Clock` rompería la inyección por tipo de `PlaceOrderService` (R9) | Un `Clock` propio en `cart` necesita `@Qualifier`, que la regla ArchUnit de `application` prohíbe; reutilizar el bean de `order` crea un acoplamiento invisible para Modulith; un `@Bean` en `TractorStoreApplication` queda en el paquete raíz, fuera de todo módulo (review 006 #1) |
