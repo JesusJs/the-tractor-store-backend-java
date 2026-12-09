@@ -149,12 +149,12 @@ class RequestLimitsIT {
         .isEqualTo(response.headers().firstValue(TraceIdFilter.HEADER).orElseThrow());
   }
 
-  /** A JSON object padded with spaces up to {@code size} bytes. */
+  /** {@code size} bytes ending in a JSON object, so that losing any trailing byte breaks it. */
   private static byte[] body(int size) {
     byte[] bytes = new byte[size];
     Arrays.fill(bytes, (byte) ' ');
     byte[] object = "{}".getBytes(StandardCharsets.UTF_8);
-    System.arraycopy(object, 0, bytes, 0, object.length);
+    System.arraycopy(object, 0, bytes, size - object.length, object.length);
     return bytes;
   }
 

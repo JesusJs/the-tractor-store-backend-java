@@ -73,6 +73,22 @@ class RequestBodyLimitFilterTest {
     assertPayloadTooLarge();
   }
 
+  /**
+   * Memory stays bounded (ADR 0012): with no declared length, so the 413 can only come from the
+   * bounded read and not from Content-Length, a large chunked body is read one byte past the limit
+   * and no further.
+   */
+  @Test
+  void chunkedBodyIsReadAtMostOneBytePastTheLimit() throws Exception {
+    TrackingRequest request = new TrackingRequest("POST", bytes(10 * LIMIT), true);
+    assertThat(request.getContentLengthLong()).isEqualTo(-1);
+
+    filter.doFilter(request, response, chain);
+
+    assertPayloadTooLarge();
+    assertThat(request.getInputStream().available()).isEqualTo(10 * LIMIT - (LIMIT + 1));
+  }
+
   @Test
   void chunkedBodyAtTheLimitIsReplayedToTheChain() throws Exception {
     byte[] body = bytes(LIMIT);
