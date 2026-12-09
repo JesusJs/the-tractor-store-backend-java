@@ -1,6 +1,6 @@
 # 0011 — El contrato de carrito y pedidos lo manda el front
 
-- Estado: aceptada (aprobada 2026-11-24; enmendada el mismo día en la spec 004: `storeId` se valida contra el catálogo). **La parte "sin carrito en servidor" es una desviación temporal** por decisión del mentor (review del PR #5, A01, 2026-11-26): la cierra en el backend la spec 005\* `carrito-servidor` (2026-12-08, sujeta a confirmación con el mentor), con los 4 endpoints de la guía ligados a `ts_session`, precio real de la variante y stock; el `CartService` del front queda fuera de su alcance ([decisión del mentor en la issue #7](https://github.com/JesusJs/the-tractor-store-backend-java/issues/7#issuecomment-7393819217); [issue del front](https://github.com/JesusJs/the-tractore-store/issues/1)). Registrada en `docs/requisitos.md` y `docs/backlog.md`.
+- Estado: aceptada (aprobada 2026-11-24; enmendada el mismo día en la spec 004: `storeId` se valida contra el catálogo). **La parte "sin carrito en servidor" es una desviación temporal** por decisión del mentor (review del PR #5, A01, 2026-11-26): la cierra en el backend la spec 005\* `carrito-servidor` (2026-12-08, sujeta a confirmación con el mentor), con los 4 endpoints de la guía ligados a `ts_session`, precio real de la variante y stock; el `CartService` del front queda fuera de su alcance ([decisión del mentor en la issue #7](https://github.com/JesusJs/the-tractor-store-backend-java/issues/7#issuecomment-7393819217); [issue del front](https://github.com/JesusJs/the-tractore-store/issues/1)). Registrada en `docs/requisitos.md` y `docs/backlog.md`. **Cerrada en el backend el 2026-12-04** (ver la Actualización 2026-12-04 al final); el front sigue con `localStorage` hasta su issue #1.
 - Fecha: 2026-11-24
 - Reemplaza: ADR 0007. Amplía: ADR 0009 (sesión en `shared`). Modifica: ADR 0002 (consumidores de `OrderPlaced`).
 
@@ -89,3 +89,22 @@ Como en la ADR 0008, **el front manda**: las secciones Inventory, Cart y Order d
   - **IV**: "el cliente nunca envía precios" → "el backend ignora cualquier precio que envíe el cliente".
   - **V**: la razón ya no incluye desacoplar `inventory` (solo `notifications`).
   - **VI**: la cookie liga los pedidos; el carrito no está en servidor.
+
+## Actualización 2026-12-04 (spec 005\* `carrito-servidor`)
+Cierra **en el backend** la desviación temporal del Estado (FR-026 de la spec 005\*). Aprobada por el autor el 2026-12-04 junto con la enmienda MINOR **1.5.0** de la constitución.
+
+- **Contrato**: vuelven las 4 rutas de la guía, todas con la cookie `ts_session` (detalle en `docs/api-contract.md` y `specs/005-carrito-servidor/contracts/cart-api.md`):
+  - `GET /api/v1/cart` → `Cart` de la sesión (ya no siempre vacío), con el precio real de la variante leído del catálogo al pintar y totales con IVA 21 % `HALF_UP`.
+  - `GET /api/v1/cart/mini` → `{ totalItems }` (D5), el mismo valor que `GET /cart`.
+  - `POST /api/v1/cart/items` con `{ sku }` → suma una unidad y responde 200 con el `Cart` completo (D8). Errores, en este orden: 400 `MALFORMED_REQUEST`/`VALIDATION_ERROR`, 404 `VARIANT_NOT_FOUND`, 400 `VALIDATION_ERROR` por límites (50 líneas, 99 unidades; D9), 409 `OUT_OF_STOCK` (`cantidad + 1 > stock`, sin reserva; D6).
+  - `DELETE /api/v1/cart/items/{sku}` → 200 con el `Cart` sin esa línea; idempotente si no está (D7). Cierra la regresión .NET "quitar un SKU vaciaba el carrito".
+  - Ningún código de error nuevo. Los 400 de validación o de cuerpo ilegible no fijan la cookie, como en `POST /orders` (research R10).
+- **Dependencias**: `cart → catalog :: api, inventory :: api, shared` (antes `cart → shared`). Sin ciclos: ni `catalog` ni `inventory` dependen de `cart`, `order` no depende de `cart` y `cart` no escucha `OrderPlaced`.
+- **`inventory.api`** gana `int availableUnits(String sku)`, **de solo lectura** (0 si no hay fila de stock; D3). `decreaseStock` no cambia.
+- **Jerarquía de errores de `shared`**: `ErrorKind.INVALID` + `InvalidRequestException` (abstracta, Java puro), traducida a 400 con el `code` de la excepción. La usan los límites del carrito, que solo el dominio puede comprobar (research R7). Amplía lo que ya admite el principio II.
+- **Reloj único en `shared`**: el bean `Clock` (`Clock.systemUTC()`) pasa de `order.infrastructure.config.OrderClockConfiguration` (se borra) a `shared.infrastructure.config.ClockConfiguration`, para que `order` y `cart` usen el mismo sin `@Qualifier` (research R9). Entra en la lista cerrada de `shared` del principio II con la 1.5.0.
+- **`POST /orders` no cambia** (D1): sigue usando las líneas del cuerpo y no lee el carrito del servidor.
+- **Deuda (D4)**: vaciar el carrito del servidor al confirmar queda fuera de alcance: `OrderPlaced` no lleva la sesión y el front no usa el carrito del servidor. Ligada al `CartService` del front ([issue del front #1](https://github.com/JesusJs/the-tractore-store/issues/1)); fila 010 de `docs/backlog.md`. La purga de carritos abandonados también va a la fila 010 (D10).
+- **Lo que sigue abierto**: el front mantiene el carrito en `localStorage` con el precio "desde" (`AU-07-YE`: 4000 en el carrito del front, 5000 en el recibo) hasta su issue #1.
+- **Constitución 1.5.0**: principio VI ("carrito en servidor en el backend, ligado a `ts_session`; el front sigue con `localStorage` hasta su issue #1") y principio II (`ClockConfiguration` en `shared`).
+- Cómo se verifica: `ModularityTests` con las nuevas `allowedDependencies` de `cart`; `CartTest` y `CartApiIT` con la regresión .NET; `CartConcurrencyIT` (dos añadidos simultáneos → cantidad 2); los IT de pedidos pasan sin modificarse tras el traslado del reloj (`OrderPlacedEventIT`).

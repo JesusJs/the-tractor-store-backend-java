@@ -14,4 +14,10 @@ public interface InventoryApi {
    *     active transaction
    */
   boolean decreaseStock(String sku, int quantity);
+
+  /**
+   * Units of {@code sku} left right now; 0 if the SKU has no stock row. Read only: it never
+   * reserves or decreases stock. Joins the caller's transaction if there is one.
+   */
+  int availableUnits(String sku);
 }

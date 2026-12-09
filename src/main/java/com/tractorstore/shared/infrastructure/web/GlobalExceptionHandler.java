@@ -24,7 +24,8 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * The only place where errors become HTTP responses (FR-014, research R8). Business errors keep
- * their own {@code code}: {@link ErrorKind#NOT_FOUND} is 404 and {@link ErrorKind#CONFLICT} is 409.
+ * their own {@code code}: {@link ErrorKind#NOT_FOUND} is 404, {@link ErrorKind#CONFLICT} is 409 and
+ * {@link ErrorKind#INVALID} is 400.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -37,6 +38,7 @@ public class GlobalExceptionHandler {
         switch (error.kind()) {
           case NOT_FOUND -> HttpStatus.NOT_FOUND;
           case CONFLICT -> HttpStatus.CONFLICT;
+          case INVALID -> HttpStatus.BAD_REQUEST;
         };
     return body(status, error.code(), error.getMessage(), null);
   }

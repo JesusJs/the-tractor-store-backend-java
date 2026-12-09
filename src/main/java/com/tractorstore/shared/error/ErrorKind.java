@@ -8,5 +8,7 @@ public enum ErrorKind {
   /** Requested resource does not exist. */
   NOT_FOUND,
   /** Request conflicts with the current state (empty cart, out of stock). */
-  CONFLICT
+  CONFLICT,
+  /** Request is invalid for the current state (cart limits); translated to 400. */
+  INVALID
 }

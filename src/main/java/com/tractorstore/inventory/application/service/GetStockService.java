@@ -21,4 +21,9 @@ class GetStockService implements GetStockUseCase {
   public StockItem get(String sku) {
     return stock.findBySku(sku).orElseThrow(() -> new StockNotFoundException(sku));
   }
+
+  @Override
+  public int availableUnits(String sku) {
+    return stock.findBySku(sku).map(StockItem::units).orElse(0);
+  }
 }

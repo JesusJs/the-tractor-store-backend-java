@@ -9,7 +9,7 @@ La fuente de verdad es `docs/api-contract.md`. Léela completa antes de trabajar
 Reglas que más se olvidan:
 - Rutas `/api/v1/<módulo>/...`; define el prefijo en una constante por módulo, no repetido a mano.
 - DTOs HTTP como `record` en `infrastructure/web`, con mapeo explícito desde el dominio. Nunca devolver entidades.
-- No hay carrito en servidor: `GET /cart` solo fija la cookie y devuelve un `Cart` vacío (ADR 0011).
+- Carrito en servidor por `ts_session` (ADR 0011, Actualización 2026-12-04): `GET /cart`, `GET /cart/mini` → `{ totalItems }`, `POST /cart/items` `{ sku }` (suma 1) y `DELETE /cart/items/{sku}` (quita solo esa línea, idempotente), con precio real del catálogo leído al pintar; límites 50 líneas / 99 unidades → 400 `VALIDATION_ERROR`; los 400 de validación no fijan la cookie. El front sigue con `localStorage` hasta su issue #1.
 - `POST /orders` usa de cada línea solo `variantId` (SKU) y `quantity`; precio, nombres e imagen salen de `catalog.api`. IVA 21 % `HALF_UP` en el backend.
 - `storeId` se valida contra las tiendas del catálogo (`catalog.api`) → 404 `STORE_NOT_FOUND` si no existe (enmienda ADR 0011).
 - `extraPickups` llega como string `"a, b"` y el recibo lo devuelve como `string[]` (nunca `null`).

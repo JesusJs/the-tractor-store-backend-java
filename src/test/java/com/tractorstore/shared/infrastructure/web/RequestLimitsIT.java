@@ -35,6 +35,7 @@ class RequestLimitsIT {
 
   private static final int LIMIT = 65_536;
   private static final String ORDERS = "/api/v1/orders";
+  private static final String CART_ITEMS = "/api/v1/cart/items";
 
   private final HttpClient http =
       HttpClient.newBuilder()
@@ -89,6 +90,15 @@ class RequestLimitsIT {
   @Test
   void bodyOverTheLimitWithContentLengthIsRejected() throws Exception {
     HttpResponse<String> response = send(post(ORDERS, BodyPublishers.ofByteArray(body(LIMIT + 1))));
+
+    assertPayloadTooLarge(response);
+  }
+
+  /** The add-to-cart route documents 413 too (005, edge case of the 64 KB body). */
+  @Test
+  void bodyOverTheLimitOnTheCartRouteIsRejected() throws Exception {
+    HttpResponse<String> response =
+        send(post(CART_ITEMS, BodyPublishers.ofByteArray(body(LIMIT + 1))));
 
     assertPayloadTooLarge(response);
   }
